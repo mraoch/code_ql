@@ -375,21 +375,43 @@ private TempImpl::WriteDefinition getATempOriginWrite(TempImpl::Definition def) 
   )
 }
 
+pragma[inline]
+private predicate tempOriginWriteReachesRead(
+  IR::TempVariable v, BasicBlock bbDef, int iDef, IR::Instruction read
+) {
+  exists(TempImpl::Definition def, TempImpl::WriteDefinition w, BasicBlock bbRead, int iRead |
+    TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
+    read = bbRead.getNode(iRead) and
+    read.readsTemp(v) and
+    w = getATempOriginWrite(def) and
+    w.definesAt(v, bbDef, iDef)
+  )
+}
+
 /**
  * Holds if `rhs` is saved into a synthetic temporary variable and reaches
  * `read` (possibly through phi nodes).
  */
 cached
 predicate tempDefUseStep(IR::Instruction rhs, IR::Instruction read) {
-  exists(
-    IR::TempVariable v, TempImpl::Definition def, TempImpl::WriteDefinition w, BasicBlock bbDef,
-    int iDef, BasicBlock bbRead, int iRead
-  |
-    TempImpl::ssaDefReachesRead(v, def, bbRead, iRead) and
-    read = bbRead.getNode(iRead) and
-    read.readsTemp(v) and
-    w = getATempOriginWrite(def) and
-    w.definesAt(v, bbDef, iDef) and
+  exists(IR::TempVariable v, BasicBlock bbDef, int iDef |
+    tempOriginWriteReachesRead(v, bbDef, iDef, read) and
     tempDefAt(bbDef, iDef, v, rhs)
+  )
+}
+
+/**
+ * Holds if unnamed result read `rr` can be reached along a `panic` path without
+ * an explicit `return` assignment and a deferred call in `rr.getFunction()` may
+ * recover that panic, leaving the result at its zero value.
+ */
+predicate unnamedResultMayBeZeroedByRecover(IR::ReadUnnamedResultInstruction rr) {
+  exists(DeferStmt d |
+    d.getEnclosingFunction() = rr.getFunction() and
+    CfgImpl::deferRecoversPanic(d)
+  ) and
+  exists(IR::TempVariable v, BasicBlock bbDef, int iDef |
+    tempOriginWriteReachesRead(v, bbDef, iDef, rr) and
+    not tempDefAt(bbDef, iDef, v, _)
   )
 }
