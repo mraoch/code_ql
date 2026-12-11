@@ -309,6 +309,13 @@ signature module AstSig<LocationSig Location> {
    */
   default AstNode getSwitchInit(Switch switch) { none() }
 
+  /**
+   * Holds if `switch` statements consume breaks.
+   *
+   * This is for example the case in Java and C#, but not in Rust.
+   */
+  default predicate switchConsumeBreaks() { any() }
+
   /** A case in a switch. */
   class Case extends AstNode {
     /** Gets the pattern being matched by this case at the specified (zero-based) `index`. */
@@ -661,6 +668,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       exists(getChild(n, _)) and
       not Input1::preOrderExpr(n) and
       (n instanceof Pattern implies n instanceof LeafPattern) and
+      not n instanceof LoopStmt and
       not n instanceof LogicalAndExpr and
       not n instanceof LogicalOrExpr and
       not n instanceof NullCoalescingExpr and
@@ -1048,6 +1056,9 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
       Input1::patternIsExhaustive(pattern)
       or
       pattern instanceof BindingPattern
+      or
+      pattern instanceof LeafPattern and
+      not patternPerformsTest(pattern)
     }
 
     private predicate constantPattern(AstNode pattern, boolean value) {
@@ -1626,6 +1637,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
         )
         or
         exists(Switch switch |
+          switchConsumeBreaks() and
           ast = getCaseBodyElement(switch.getCase(_), _) and
           n.isAfter(switch) and
           c.getSuccessorType() instanceof BreakSuccessor
@@ -2742,6 +2754,7 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
           query predicate invalidAbruptCompletionOrigin(AstNode ast, PreControlFlowNode node) {
             Input2::beginAbruptCompletion(ast, node, _, _) and
             not node.isIn(ast) and
+            not node.isAfter(ast) and
             not node.isAdditional(ast, _)
           }
 
@@ -2801,6 +2814,17 @@ module Make0<LocationSig Location, AstSig<Location> Ast> {
             not exists(Callable c |
               successor.getAstNode() = getBodyEntry(c, _) and
               strictcount(getBodyEntry(c, _)) > 1
+            ) and
+            // allow for abrupt successors that reach a conditional context. Example:
+            //
+            // ```
+            // if (loop {
+            //     break a > 10; // reaches both `After loop [false]` and `After loop [true]`
+            // })
+            // ```
+            not exists(AstNode n |
+              t instanceof AbruptSuccessor and
+              forex(ControlFlowNode succ | succ = node.getASuccessor(t) | succ.isAfterValue(n, _))
             )
           }
 

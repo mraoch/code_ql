@@ -223,7 +223,7 @@ private module Cached {
    * write access node in the CFG is `write`.
    */
   cached
-  predicate variableWriteActual(BasicBlock bb, int i, Variable v, CfgNode write) {
+  predicate variableWriteActual(BasicBlock bb, int i, Variable v, ControlFlowNode write) {
     bb.getNode(i) = write and
     write.injects(write.getAstNode()) and
     variableWrite(write.getAstNode(), _, v)
@@ -361,7 +361,7 @@ private module DataFlowIntegrationInput implements Impl::DataFlowIntegrationInpu
      */
     predicate hasValueBranchEdge(BasicBlock bb1, BasicBlock bb2, GuardValue branch) {
       exists(Cfg::ConditionalSuccessor s |
-        this = bb1.getANode().getAstNode() and
+        this = bb1.getLastNode().getAstNode() and
         bb2 = bb1.getASuccessor(s) and
         s.getValue() = branch
       )

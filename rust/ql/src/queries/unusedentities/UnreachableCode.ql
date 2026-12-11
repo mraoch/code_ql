@@ -17,10 +17,10 @@ import codeql.rust.controlflow.ControlFlowGraph
  *
  * The shared control-flow library only creates nodes for reachable code.
  */
-private predicate reachable(AstNode n) { any(CfgNode cfg).getAstNode() = n }
+private predicate reachable(AstNode n) { any(ControlFlowNode cfg).getAstNode() = n }
 
 /** Holds if normal execution of `n` reaches its after-node. */
-private predicate reachesAfter(AstNode n) { any(CfgNode cfg).isAfter(n) }
+private predicate reachesAfter(AstNode n) { any(ControlFlowNode cfg).isAfter(n) }
 
 /** Holds if `n` is a direct element of a statement list. */
 private predicate statementListElement(AstNode n) { n = any(StmtList list).getStmtOrExpr(_) }
@@ -28,8 +28,14 @@ private predicate statementListElement(AstNode n) { n = any(StmtList list).getSt
 /** Holds if `n` is a statement-list element that executes at runtime. */
 private predicate runtimeStatementListElement(AstNode n) {
   statementListElement(n) and
-  not n instanceof Const and
-  not n instanceof Static
+  not n.isFromMacroExpansion() and
+  (
+    not n instanceof Item
+    or
+    n instanceof MacroCall
+    or
+    n instanceof AsmExpr
+  )
 }
 
 /** Gets the runtime statement-list element immediately preceding `n`, if any. */
@@ -47,7 +53,8 @@ private AstNode getPreviousRuntimeStatementListElement(AstNode n) {
 
 /**
  * Holds if `n` is an `if` expression, possibly wrapped in an expression
- * statement, with an unreachable branch.
+ * statement, with an unreachable branch that syntactically reaches the end of
+ * the `if`.
  */
 private predicate hasUnreachableIfBranch(AstNode n) {
   exists(IfExpr ifExpr, AstNode child |
@@ -56,9 +63,33 @@ private predicate hasUnreachableIfBranch(AstNode n) {
       or
       ifExpr = n.(ExprStmt).getExpr()
     ) and
-    statementListElement(child) and
+    runtimeStatementListElement(child) and
     child.getParentNode+() = ifExpr and
-    not reachable(child)
+    child.getEnclosingCfgScope() = ifExpr.getEnclosingCfgScope() and
+    not reachable(child) and
+    not exists(AstNode enclosing |
+      runtimeStatementListElement(enclosing) and
+      child.getParentNode*() = enclosing and
+      enclosing.getParentNode+() = ifExpr and
+      exists(StmtList list, int i, int later |
+        enclosing = list.getStmtOrExpr(i) and
+        i < later and
+        runtimeStatementListElement(list.getStmtOrExpr(later))
+      )
+    )
+  )
+}
+
+/**
+ * Holds if `n` is nested beneath another unreachable runtime statement-list
+ * element in the same CFG scope.
+ */
+private predicate hasUnreachableEnclosingRuntimeStatementListElement(AstNode n) {
+  exists(AstNode enclosing |
+    runtimeStatementListElement(enclosing) and
+    n.getParentNode+() = enclosing and
+    n.getEnclosingCfgScope() = enclosing.getEnclosingCfgScope() and
+    not reachable(enclosing)
   )
 }
 
@@ -69,6 +100,7 @@ private predicate hasUnreachableIfBranch(AstNode n) {
 private predicate firstUnreachableStatementListElement(AstNode n) {
   runtimeStatementListElement(n) and
   not reachable(n) and
+  not hasUnreachableEnclosingRuntimeStatementListElement(n) and
   (
     not exists(getPreviousRuntimeStatementListElement(n))
     or
@@ -86,6 +118,7 @@ private predicate firstUnreachableStatementListElement(AstNode n) {
  */
 private predicate unreachableNestedMacro(MacroExpr macro) {
   not statementListElement(macro) and
+  not macro.isFromMacroExpansion() and
   not reachable(macro) and
   exists(AstNode enclosing |
     statementListElement(enclosing) and
@@ -103,12 +136,11 @@ private predicate unreachableNestedMacro(MacroExpr macro) {
 private predicate firstUnreachable(AstNode n) {
   firstUnreachableStatementListElement(n)
   or
-  n instanceof MacroExpr and unreachableNestedMacro(n)
+  unreachableNestedMacro(n)
 }
 
 from AstNode n
 where
   firstUnreachable(n) and
-  not n.isFromMacroExpansion() and
   exists(n.getFile().getRelativePath()) // in source
 select n, "This code is never reached."

@@ -391,11 +391,11 @@ pub fn unreachable_if_with_const(b: bool) {
 pub fn unreachable_nested_statement_lists() {
     return;
     {
-        do_something(); // $ SPURIOUS: Alert[rust/dead-code]
+        do_something();
         {
             do_something();
         }
-    } // $ MISSING: Alert[rust/dead-code]
+    } // $ Alert[rust/dead-code]
 }
 
 pub fn unreachable_after_if_with_unrelated_unreachable_branch(b: bool) {

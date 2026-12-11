@@ -20,7 +20,7 @@
 | unreachable.rs:370:9:370:23 | ExprStmt | This code is never reached. |
 | unreachable.rs:378:5:378:19 | ExprStmt | This code is never reached. |
 | unreachable.rs:388:5:388:19 | ExprStmt | This code is never reached. |
-| unreachable.rs:394:9:394:23 | ExprStmt | This code is never reached. |
+| unreachable.rs:393:5:398:5 | { ... } | This code is never reached. |
 | unreachable.rs:404:13:404:27 | ExprStmt | This code is never reached. |
 | unreachable.rs:410:5:410:19 | ExprStmt | This code is never reached. |
 | unreachable.rs:414:5:414:10 | ExprStmt | This code is never reached. |
