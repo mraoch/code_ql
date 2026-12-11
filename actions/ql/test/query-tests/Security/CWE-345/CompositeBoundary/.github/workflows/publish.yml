@@ -1,0 +1,8 @@
+name: Composite actions are opaque
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm publish
+      - uses: ./.github/actions/helper

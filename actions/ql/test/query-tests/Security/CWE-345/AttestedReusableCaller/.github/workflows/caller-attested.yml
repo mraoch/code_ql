@@ -1,0 +1,15 @@
+name: attested caller
+
+on: workflow_dispatch
+
+jobs:
+  call:
+    uses: ./.github/workflows/reusable-publish.yml
+  attest:
+    needs: call
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v3
+        with:
+          subject-name: example
+          subject-digest: sha256:unknown

@@ -1,0 +1,59 @@
+name: recognized publishers
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - id: image
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+      - uses: docker/build-push-action@v6
+        with:
+          push: false
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/app.tar.gz
+      - uses: ncipollo/release-action@v1
+        with:
+          artifacts: dist/app.tar.gz
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          args: release --clean
+      - run: docker push ghcr.io/example/app:latest
+      - run: docker image push ghcr.io/example/app:latest
+      - run: docker buildx build --push -t ghcr.io/example/app:latest .
+      - run: npm publish
+      - run: pnpm publish --provenance
+      - run: npm publish --provenance
+      - run: gh release upload v1.0 dist/app.tar.gz
+      - run: gh release create v1.0 dist/app.tar.gz
+      - id: conditional-push
+        uses: docker/build-push-action@v6
+        with:
+          push: ${{ github.event_name != 'pull_request' }}
+      - uses: docker/build-push-action@v6
+        with:
+          push: ""
+      - uses: docker/build-push-action@v6
+      - run: docker buildx build --push=true .
+      - run: docker buildx build --push=false .
+      - run: npm publish --provenance=false
+      - run: npm publish --provenance=true
+      - run: pnpm publish --provenance-file=not-a-flag
+      - run: |
+          npm publish --provenance
+          pnpm publish
+      - run: |
+          # docker push ghcr.io/example/commented:latest
+          echo 'npm publish'
+          ./publish.sh
+      - run: npm publish --provenance --no-provenance
+      - run: gh release create v1.1 app.tar.gz
+      - run: gh release create v1.2 --title Release app.tar.gz
+      - run: gh release create v1.3 --title "Release name" app.tar.gz
+      - run: gh release create v1.4 --title "Release name"
+      - run: gh release create v1.5 --repo owner/repo
+      - run: gh release create v1.6 --title Release --repo owner/repo

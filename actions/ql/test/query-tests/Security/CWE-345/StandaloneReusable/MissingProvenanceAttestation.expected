@@ -1,0 +1,1 @@
+| .github/workflows/standalone.yml:9:9:9:25 | Run Step | This step publishes an npm package, but a local workflow call path has no recognized provenance attestation. This static check cannot establish runtime attestation success or final artifact identity. |

@@ -1,0 +1,13 @@
+name: publish with external reusable workflow
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+  external-attestation:
+    uses: vendor/workflows/.github/workflows/attest.yml@v1
