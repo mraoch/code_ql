@@ -1,0 +1,23 @@
+name: npm trusted publishing
+on: workflow_dispatch
+jobs:
+  job-oidc:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - run: npm publish
+      - run: npm publish --provenance=false
+      - run: npm publish --no-provenance
+      - run: pnpm publish
+  job-read-only:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: read
+    steps:
+      - run: npm publish
+  job-default:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm publish

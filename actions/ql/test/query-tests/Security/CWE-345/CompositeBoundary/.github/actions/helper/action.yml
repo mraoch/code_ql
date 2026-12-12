@@ -1,5 +1,5 @@
-name: Out-of-scope composite internals
-description: Internals must not count as workflow steps
+name: Publishing and attesting composite
+description: Its attestation counts for callers; its publishing step is not reported
 runs:
   using: composite
   steps:

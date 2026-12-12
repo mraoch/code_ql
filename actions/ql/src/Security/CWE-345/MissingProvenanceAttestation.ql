@@ -20,5 +20,5 @@ from PublishStep publish
 where hasUnattestedCallerPath(publish.getEnclosingWorkflow())
 select publish,
   "This step publishes " + publish.getAnArtifactDescription() +
-    ", but a local workflow call path has no recognized provenance attestation. " +
+    ", but no GitHub artifact attestation is created on a local workflow call path. " +
     "This static check cannot establish runtime attestation success or final artifact identity."

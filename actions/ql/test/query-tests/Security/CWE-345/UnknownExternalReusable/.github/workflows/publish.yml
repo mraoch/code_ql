@@ -11,3 +11,6 @@ jobs:
           push: true
   external-attestation:
     uses: vendor/workflows/.github/workflows/attest.yml@v1
+    permissions:
+      id-token: write
+      attestations: write

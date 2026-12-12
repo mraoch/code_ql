@@ -2,28 +2,73 @@
 
 import actions
 
-/** A step that invokes one of the supported GitHub provenance attestation actions. */
+/** Holds if `step` invokes one of the supported GitHub provenance attestation actions. */
+private predicate isAttestationStep(UsesStep step) {
+  step.getCallee().toLowerCase() in ["actions/attest", "actions/attest-build-provenance"]
+}
+
+/** A workflow step that invokes one of the supported GitHub provenance attestation actions. */
 private class AttestationStep extends UsesStep {
   AttestationStep() {
     not exists(this.getEnclosingCompositeAction()) and
-    this.getCallee().toLowerCase() in ["actions/attest", "actions/attest-build-provenance"]
+    isAttestationStep(this)
   }
+}
+
+/** Holds if `permissions` does not rule out `id-token: write`. */
+private predicate mayGrantIdTokenWrite(Permissions permissions) {
+  not permissions.getPermission("id-token") = ["read", "none"] and
+  exists(permissions.getPermission("id-token"))
+}
+
+/**
+ * Holds if `job` may receive `id-token: write`. Without explicit permissions, a top-level
+ * workflow's default token has no `id-token` access, but a reusable workflow inherits its
+ * caller's.
+ */
+private predicate mayReceiveIdTokenWrite(Job job) {
+  mayGrantIdTokenWrite(job.getPermissions())
+  or
+  not exists(job.getPermissions()) and
+  (
+    mayGrantIdTokenWrite(job.getEnclosingWorkflow().getPermissions())
+    or
+    not exists(job.getEnclosingWorkflow().getPermissions()) and
+    job.getEnclosingWorkflow() instanceof ReusableWorkflow
+  )
+}
+
+/** Holds if `command` explicitly disables npm provenance. */
+bindingset[command]
+private predicate disablesNpmProvenance(string command) {
+  command.regexpMatch("(?s).*(^|\\s)(--provenance=false|--no-provenance)(\\s|$).*")
 }
 
 /** Holds if `command` enables npm provenance without an explicit disabling flag. */
 bindingset[command]
 private predicate enablesNpmProvenance(string command) {
   command.regexpMatch("(?s).*(^|\\s)--provenance(=true)?(\\s|$).*") and
-  not command.regexpMatch("(?s).*(^|\\s)(--provenance=false|--no-provenance)(\\s|$).*")
+  not disablesNpmProvenance(command)
+}
+
+/** Holds if `args` runs the GoReleaser `release` command without `--snapshot`. */
+bindingset[args]
+private predicate isGoReleaserPublishArgs(string args) {
+  args.regexpMatch("(?is)(.*\\s)?release(\\s.*)?") and
+  not args.regexpMatch("(?is)(.*\\s)?--snapshot(=true)?(\\s.*)?")
 }
 
 /** Gets a description of the artifact published by action `step`, if any. */
 private string getActionArtifactDescription(UsesStep step) {
   step.getCallee().toLowerCase() = "docker/build-push-action" and
-  exists(string push |
-    push = step.getArgument("push").trim().toLowerCase() and
-    push != "" and
-    push != "false"
+  (
+    exists(string push |
+      push = step.getArgument("push").trim().toLowerCase() and
+      push != "" and
+      push != "false"
+    )
+    or
+    step.getArgument("outputs").regexpMatch("(?is).*\\bpush\\s*=\\s*true\\b.*")
   ) and
   result = "a container image"
   or
@@ -36,7 +81,7 @@ private string getActionArtifactDescription(UsesStep step) {
   result = "release assets"
   or
   step.getCallee().toLowerCase() = "goreleaser/goreleaser-action" and
-  step.getArgument("args").toLowerCase().matches("%release%") and
+  isGoReleaserPublishArgs(step.getArgument("args")) and
   result = "release artifacts"
 }
 
@@ -55,8 +100,25 @@ private predicate isBuildxPushCommand(string command) {
 /** Holds if `command` publishes an npm package without enabling npm provenance. */
 bindingset[command]
 private predicate isNpmPublishCommand(string command) {
-  command.regexpMatch("(?i)^\\s*(npm|pnpm)\\s+publish\\b.*") and
+  command.regexpMatch("(?i)^\\s*(npm|pnpm)(\\s+--?[^\\s]+)*\\s+publish\\b.*") and
   not enablesNpmProvenance(command)
+}
+
+/**
+ * Holds if `command` in `step` may use npm trusted publishing, which publishes provenance by
+ * default when the job can request an OIDC token.
+ */
+bindingset[command]
+private predicate mayUseNpmTrustedPublishing(Run step, string command) {
+  command.regexpMatch("(?i)^\\s*npm(\\s+--?[^\\s]+)*\\s+publish\\b.*") and
+  not disablesNpmProvenance(command) and
+  mayReceiveIdTokenWrite(step.getEnclosingJob()) and
+  // An independently triggered run uses the default token, which has no `id-token` access.
+  (
+    exists(step.getEnclosingJob().getPermissions()) or
+    exists(step.getEnclosingWorkflow().getPermissions()) or
+    not hasStandaloneTrigger(step.getEnclosingWorkflow())
+  )
 }
 
 /** Holds if `command` uploads an asset to a GitHub release. */
@@ -86,6 +148,7 @@ private string getARunArtifactDescription(Run step) {
     result = "a container image"
     or
     isNpmPublishCommand(command) and
+    not mayUseNpmTrustedPublishing(step, command) and
     result = "an npm package"
     or
     (isGhReleaseUploadCommand(command) or isGhReleaseCreateWithAssetCommand(command)) and
@@ -122,20 +185,63 @@ private Workflow getALocalCallerWorkflow(Workflow callee) {
   result = getALocalCall(callee).getEnclosingWorkflow()
 }
 
-/** Holds if `workflow` or a locally called reusable workflow has an attestation step. */
+/** Holds if local composite action `action`, or one it calls, has an attestation step. */
+private predicate compositeActionHasAttestation(CompositeAction action) {
+  exists(UsesStep step |
+    step.getEnclosingCompositeAction() = action and
+    isAttestationStep(step)
+  )
+  or
+  exists(CompositeAction inner |
+    inner.getACallerStep().getEnclosingCompositeAction() = action and
+    compositeActionHasAttestation(inner)
+  )
+}
+
+/**
+ * Holds if `workflow` triggers on `workflow_run` completion of `publisher`, so it can attest
+ * artifacts that `publisher` produced.
+ */
+private predicate isFollowUpWorkflowOf(Workflow workflow, Workflow publisher) {
+  exists(Event event |
+    event = workflow.getOn().getAnEvent() and
+    event.getName() = "workflow_run" and
+    event.getAPropertyValue("workflows") = publisher.getName()
+  )
+}
+
+/**
+ * Holds if `workflow`, a locally called reusable workflow, a local composite action, or a
+ * `workflow_run` follow-up workflow has an attestation step.
+ */
 private predicate workflowHasAttestation(Workflow workflow) {
   exists(AttestationStep attest | attest.getEnclosingWorkflow() = workflow)
+  or
+  exists(CompositeAction action |
+    action.getACallerStep().getEnclosingWorkflow() = workflow and
+    compositeActionHasAttestation(action)
+  )
   or
   exists(Workflow callee |
     getALocalCallerWorkflow(callee) = workflow and
     workflowHasAttestation(callee)
   )
+  or
+  exists(Workflow followUp |
+    isFollowUpWorkflowOf(followUp, workflow) and
+    workflowHasAttestation(followUp)
+  )
 }
 
-/** Holds if `workflow` or a local callee has an unresolved or external reusable-workflow call. */
+/**
+ * Holds if `workflow` or a local callee has an unresolved or external reusable-workflow call
+ * that may create an attestation.
+ */
 private predicate workflowHasUnknownReusableCall(Workflow workflow) {
   exists(ExternalJob call | call.getEnclosingWorkflow() = workflow |
-    not exists(Workflow callee | getALocalCall(callee) = call)
+    not exists(Workflow callee | getALocalCall(callee) = call) and
+    // Attestations require `id-token: write`.
+    mayReceiveIdTokenWrite(call)
   )
   or
   exists(Workflow callee |

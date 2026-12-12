@@ -1,0 +1,2 @@
+| .github/workflows/default-permissions.yml:9:9:12:2 | Uses Step | This step publishes a container image, but no GitHub artifact attestation is created on a local workflow call path. This static check cannot establish runtime attestation success or final artifact identity. |
+| .github/workflows/unrelated-call.yml:9:9:12:2 | Uses Step | This step publishes a container image, but no GitHub artifact attestation is created on a local workflow call path. This static check cannot establish runtime attestation success or final artifact identity. |

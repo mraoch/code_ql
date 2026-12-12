@@ -1,0 +1,11 @@
+name: Attest on release event
+on:
+  release:
+    types: [published]
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v3
+        with:
+          subject-path: dist/*

@@ -57,3 +57,25 @@ jobs:
       - run: gh release create v1.4 --title "Release name"
       - run: gh release create v1.5 --repo owner/repo
       - run: gh release create v1.6 --title Release --repo owner/repo
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          provenance: false
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          provenance: mode=max
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          args: build --snapshot --clean ${{ steps.goreleaser_id.outputs.id }}
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          args: release --snapshot --clean
+      - uses: docker/build-push-action@v6
+        with:
+          outputs: type=image,name=ghcr.io/example/app,push-by-digest=true,push=true
+      - uses: docker/build-push-action@v6
+        with:
+          outputs: type=image,name=ghcr.io/example/app,push=false
+      - run: npm --ignore-scripts publish
+      - run: npm --ignore-scripts publish --provenance

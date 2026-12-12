@@ -1,0 +1,17 @@
+name: publish with workflow-level id-token permission
+
+on: workflow_dispatch
+
+permissions:
+  id-token: write
+  attestations: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+  external-attestation:
+    uses: vendor/workflows/.github/workflows/attest.yml@v1
