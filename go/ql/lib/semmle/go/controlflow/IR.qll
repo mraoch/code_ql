@@ -981,7 +981,7 @@ module IR {
 
   private Instruction deferSavedReceiverInstruction(DeferStmt d) {
     CfgImpl::deferHasSavedReceiver(d) and
-    result = selectorBase(CfgImpl::unwrapCallee(d.getCall().getCalleeExpr()))
+    result = selectorBase(d.getCall().getUnwrappedCalleeExpr())
   }
 
   private Instruction deferSavedArgInstruction(DeferStmt d, int i) {
