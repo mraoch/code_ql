@@ -222,33 +222,36 @@ module IR {
     ConditionGuardInstruction() { isConditionGuardNode(this) }
   }
 
+  pragma[inline]
+  private predicate evalExprNode(ControlFlow::Node n, Expr e) {
+    n.isIn(e)
+    or
+    n = leafEvaluation(e)
+    or
+    // The call of a `defer` statement is pre-order (it has no in-order
+    // "invocation" node at the statement), so its value is produced by the
+    // `defer-invoke` node that models the call at function exit.
+    n.isAdditional(e, "defer-invoke")
+    or
+    // Non-constant `NotExpr` and `LogicalBinaryExpr` are not in
+    // `postOrInOrder`, so they don't have an `isIn` node; their value is
+    // produced by the after-node. (Constant ones are folded and get a leaf
+    // `isIn` node via `constRoot`, handled by the first disjunct above, so
+    // they are excluded here to avoid a duplicate value node.) Value-specific
+    // after-nodes are condition guards rather than expression evaluations.
+    (e instanceof NotExpr or e instanceof LogicalBinaryExpr) and
+    not e.isConst() and
+    n.isAfter(e) and
+    not n.isAfterValue(_, _)
+  }
+
   /**
    * An IR instruction representing the evaluation of an expression.
    */
   class EvalInstruction extends Instruction {
     Expr e;
 
-    EvalInstruction() {
-      this.isIn(e)
-      or
-      this = leafEvaluation(e)
-      or
-      // The call of a `defer` statement is pre-order (it has no in-order
-      // "invocation" node at the statement), so its value is produced by the
-      // `defer-invoke` node that models the call at function exit.
-      this.isAdditional(e, "defer-invoke")
-      or
-      // Non-constant `NotExpr` and `LogicalBinaryExpr` are not in
-      // `postOrInOrder`, so they don't have an `isIn` node; their value is
-      // produced by the after-node. (Constant ones are folded and get a leaf
-      // `isIn` node via `constRoot`, handled by the first disjunct above, so
-      // they are excluded here to avoid a duplicate value node.) Value-specific
-      // after-nodes are condition guards rather than expression evaluations.
-      (e instanceof NotExpr or e instanceof LogicalBinaryExpr) and
-      not e.isConst() and
-      this.isAfter(e) and
-      not this.isAfterValue(_, _)
-    }
+    EvalInstruction() { evalExprNode(this, e) }
 
     /** Gets the expression underlying this instruction. */
     Expr getExpr() { result = e }
@@ -973,18 +976,7 @@ module IR {
 
   bindingset[e]
   pragma[inline_late]
-  private ControlFlow::Node evalExprNodeBound(Expr e) {
-    result.isIn(e)
-    or
-    result = leafEvaluation(e)
-    or
-    result.isAdditional(e, "defer-invoke")
-    or
-    (e instanceof NotExpr or e instanceof LogicalBinaryExpr) and
-    not e.isConst() and
-    result.isAfter(e) and
-    not result.isAfterValue(_, _)
-  }
+  private ControlFlow::Node evalExprNodeBound(Expr e) { evalExprNode(result, e) }
 
   bindingset[e]
   pragma[inline_late]

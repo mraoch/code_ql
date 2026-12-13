@@ -555,7 +555,7 @@ module CfgImpl {
           n = ret and
           hasResultSlot(ret.getEnclosingFunction(), i) and
           exists(ret.getAnExpr()) and
-          tag = "result-write:" + i.toString()
+          tag = "result-write:" + i
         )
         or
         // Result read nodes (on the function body)
@@ -563,7 +563,7 @@ module CfgImpl {
           n = fd.getBody() and
           exists(fd.getBody()) and
           hasResultSlot(fd, i) and
-          tag = "result-read:" + i.toString()
+          tag = "result-read:" + i
         )
         or
         // Result-variable zero-initialization (on the function body). This single
@@ -1473,7 +1473,7 @@ module CfgImpl {
         node = ret and
         hasResultSlot(ret.getEnclosingFunction(), i) and
         exists(ret.getAnExpr()) and
-        result = "result-write:" + i.toString() and
+        result = "result-write:" + i and
         ord = 2 * i + 1
       )
     }
@@ -1957,8 +1957,8 @@ module CfgImpl {
         )
         or
         exists(int j | hasResultSlot(fd, j + 1) |
-          n1.isAdditional(fd.getBody(), "result-read:" + j.toString()) and
-          n2.isAdditional(fd.getBody(), "result-read:" + (j + 1).toString())
+          n1.isAdditional(fd.getBody(), "result-read:" + j) and
+          n2.isAdditional(fd.getBody(), "result-read:" + (j + 1))
         )
         or
         not funcHasDefer(fd) and
@@ -1969,7 +1969,7 @@ module CfgImpl {
         exists(int j |
           hasResultSlot(fd, j) and
           not hasResultSlot(fd, j + 1) and
-          n1.isAdditional(fd.getBody(), "result-read:" + j.toString()) and
+          n1.isAdditional(fd.getBody(), "result-read:" + j) and
           n2.isAfter(fd.getBody())
         )
       )
