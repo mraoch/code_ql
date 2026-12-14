@@ -2,9 +2,36 @@
 
 import actions
 
-/** Holds if `step` invokes one of the supported GitHub provenance attestation actions. */
+/** Holds if `step` supplies a nonempty value for `input`. */
+private predicate hasAttestationInput(UsesStep step, string input) {
+  step.getArgument(input).trim() != ""
+}
+
+/** Holds if `step` supplies an explicit SLSA v1 provenance predicate. */
+private predicate hasSlsaProvenancePredicate(UsesStep step) {
+  step.getArgument("predicate-type").trim() = "https://slsa.dev/provenance/v1" and
+  hasAttestationInput(step, ["predicate", "predicate-path"]) and
+  not (hasAttestationInput(step, "predicate") and hasAttestationInput(step, "predicate-path"))
+}
+
+/** Holds if `step` requests build provenance from a supported GitHub attestation action. */
 private predicate isAttestationStep(UsesStep step) {
-  step.getCallee().toLowerCase() in ["actions/attest", "actions/attest-build-provenance"]
+  exists(string action |
+    action = step.getCallee().toLowerCase() and
+    action in ["actions/attest", "actions/attest-build-provenance"] and
+    // Before v4 only the wrapper generated provenance automatically, and it ignored mode inputs.
+    (
+      if step.getMajorVersion() < 4
+      then action = "actions/attest-build-provenance" or hasSlsaProvenancePredicate(step)
+      else (
+        not (action = "actions/attest" and hasAttestationInput(step, "sbom-path")) and
+        (
+          not hasAttestationInput(step, ["predicate-type", "predicate", "predicate-path"]) or
+          hasSlsaProvenancePredicate(step)
+        )
+      )
+    )
+  )
 }
 
 /** A workflow step that invokes one of the supported GitHub provenance attestation actions. */

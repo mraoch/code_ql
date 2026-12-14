@@ -7,6 +7,6 @@ jobs:
   attest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/attest@v3
+      - uses: actions/attest@v4
         with:
           subject-path: dist/*

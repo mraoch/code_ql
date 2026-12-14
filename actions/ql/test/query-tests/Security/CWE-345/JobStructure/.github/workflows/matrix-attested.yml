@@ -10,6 +10,6 @@ jobs:
       - if: matrix.target == 'linux'
         run: gh release upload v1.0.0 dist/app-${{ matrix.target }}.tar.gz
       - if: matrix.target == 'linux'
-        uses: actions/attest@v3
+        uses: actions/attest@v4
         with:
           subject-path: dist/*

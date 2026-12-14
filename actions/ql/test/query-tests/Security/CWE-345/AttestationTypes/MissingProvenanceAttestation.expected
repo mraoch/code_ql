@@ -1,0 +1,3 @@
+| .github/workflows/custom.yml:6:9:6:53 | Run Step | This step publishes release assets, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
+| .github/workflows/legacy-default.yml:6:9:6:53 | Run Step | This step publishes release assets, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
+| .github/workflows/sbom.yml:6:9:6:53 | Run Step | This step publishes release assets, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

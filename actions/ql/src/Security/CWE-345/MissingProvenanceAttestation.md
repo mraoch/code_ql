@@ -7,7 +7,9 @@ The query recognizes these publishers:
 - Actions: `docker/build-push-action` (when `push` is not literal `false`, or `outputs` sets `push=true`), `softprops/action-gh-release`, `ncipollo/release-action` and `goreleaser/goreleaser-action` (when `args` runs `release` without `--snapshot`).
 - Inline `run:` commands: `docker push`, `docker buildx build --push`, `npm publish`/`pnpm publish` (including global options before `publish`), `gh release upload` and `gh release create` with assets.
 
-A step counts as attested by `actions/attest`, `actions/attest-build-provenance`, or npm provenance (literal `--provenance`, or possible npm trusted publishing when the job can request an OIDC token). Other provenance formats and signatures don't count, because `gh attestation verify` can't check them.
+The query recognizes `actions/attest` and `actions/attest-build-provenance` when they generate build provenance or receive an explicit SLSA v1 provenance predicate. SBOM and other custom attestations don't count. `actions/attest` only generates provenance by default starting with v4. The query assumes refs without a recognizable major version (including commit SHAs) use the current action inputs and does not resolve expressions that select a mode or predicate type.
+
+The query also recognizes npm provenance from literal `--provenance` or possible npm trusted publishing when the job can request an OIDC token.
 
 The query follows local reusable-workflow calls and tracks `id-token: write` separately for each caller. An external or unresolved reusable-workflow call that may receive this permission could create an attestation, so that invocation is not reported. An attestation counts anywhere in the publishing workflow, in a local composite action it calls, or in a `workflow_run` workflow that names it. Script files, publishing steps inside composite actions, remote composite actions, attestations in workflows triggered by other events such as `release`, and computed values are not analyzed. This static check cannot prove that an attestation ran or that its subject matches the published artifact.
 
