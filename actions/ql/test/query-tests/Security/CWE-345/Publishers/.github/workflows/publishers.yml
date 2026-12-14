@@ -74,3 +74,8 @@ jobs:
       - { run: npm publish --userconfig "config --dry-run" } # $ Alert
       - { run: npm publish -- --dry-run } # $ Alert
       - { run: "pnpm publish # --dry-run" } # $ Alert
+      - { run: npm --prefix packages/pkg publish } # $ MISSING: Alert
+      - { run: npm --ignore-scripts -C "packages/my package" -w @example/pkg publish } # $ MISSING: Alert
+      - { run: pnpm --dir packages --filter @example/pkg publish } # $ MISSING: Alert
+      - { run: npm --prefix publish } # $ SPURIOUS: Alert
+      - run: npm --prefix packages/pkg publish --dry-run
