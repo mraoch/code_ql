@@ -1,6 +1,8 @@
 /** Provides publisher recognition, local workflow traversal, and attestation detection. */
 
 import actions
+private import codeql.actions.ast.internal.Ast as ActionsAst
+private import codeql.actions.ast.internal.Yaml as Yaml
 
 /** Holds if `step` supplies a nonempty value for `input`. */
 private predicate hasAttestationInput(UsesStep step, string input) {
@@ -327,14 +329,24 @@ private predicate compositeActionHasAttestation(CompositeAction action) {
 }
 
 /**
- * Holds if `workflow` triggers on `workflow_run` completion of `publisher`, so it can attest
+ * Holds if `workflow` can trigger on `workflow_run` completion of `publisher`, so it can attest
  * artifacts that `publisher` produced.
  */
 private predicate isFollowUpWorkflowOf(Workflow workflow, Workflow publisher) {
-  exists(Event event |
+  exists(Event event, Yaml::YamlMappingLikeNode config |
     event = workflow.getOn().getAnEvent() and
     event.getName() = "workflow_run" and
-    event.getAPropertyValue("workflows") = publisher.getName()
+    event.getAPropertyValue("workflows") = publisher.getName() and
+    config = event.(ActionsAst::EventImpl).getValueNode() and
+    (
+      not exists(config.getNode("types"))
+      or
+      exists(Yaml::YamlMappingLikeNode types |
+        types = config.getNode("types") and
+        not types instanceof Yaml::YamlMapping and
+        exists(types.getNode("completed"))
+      )
+    )
   )
 }
 

@@ -11,7 +11,7 @@ The query recognizes `actions/attest` and `actions/attest-build-provenance` when
 
 The query also recognizes npm provenance from literal `--provenance` or possible npm trusted publishing when the job can request an OIDC token.
 
-The query follows local reusable-workflow calls and tracks `id-token: write` separately for each caller. An external or unresolved reusable-workflow call that may receive this permission could create an attestation, so that invocation is not reported. An attestation counts anywhere in the publishing workflow, in a local composite action it calls, or in a `workflow_run` workflow that names it. Script files, publishing steps inside composite actions, remote composite actions, attestations in workflows triggered by other events such as `release`, and computed values are not analyzed. This static check cannot prove that an attestation ran or that its subject matches the published artifact.
+The query follows local reusable-workflow calls and tracks `id-token: write` separately for each caller. An external or unresolved reusable-workflow call that may receive this permission could create an attestation, so that invocation is not reported. An attestation counts anywhere in the publishing workflow, in a local composite action it calls, or in a `workflow_run` follow-up that names the publishing workflow and can run on `completed` (explicitly or with no `types` filter). Script files, publishing steps inside composite actions, remote composite actions, attestations in workflows triggered by other events such as `release`, and computed values are not analyzed. This static check cannot prove that an attestation ran or that its subject matches the published artifact.
 
 ## Recommendation
 
