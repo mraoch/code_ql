@@ -174,15 +174,56 @@ private predicate enablesNpmDryRun(string command) {
   )
 }
 
+/** Holds if `option` consumes a separate `value` before the npm-family subcommand. */
+bindingset[tool, value]
+private predicate npmOptionConsumesValue(string tool, string option, string value) {
+  (
+    option in ["--prefix", "-C", "--loglevel"]
+    or
+    tool = "npm" and
+    option in [
+        "--access", "--cache", "--globalconfig", "--location", "--otp", "--pack-destination",
+        "--provenance-file", "--registry", "-reg", "--tag", "--userconfig", "--workspace", "-w"
+      ]
+    or
+    tool = "pnpm" and
+    option in ["--dir", "--filter", "-F", "--filter-prod", "--reporter"]
+  ) and
+  not value.regexpMatch("[-#].*")
+  or
+  option in ["--dry-run", "--no-dry-run"] and
+  value in ["true", "false", "'true'", "'false'", "\"true\"", "\"false\""]
+}
+
+/** Holds if all words between `tool` and the word at `index` are options or their values. */
+private predicate hasNpmOptionPrefix(string command, string tool, int index) {
+  index = 1 and
+  exists(Run step | command = step.getScript().getACommand()) and
+  tool = command.regexpCapture("(?i)^\\s*(npm|pnpm)\\s+.*", 1).toLowerCase()
+  or
+  exists(int previous, string option |
+    hasNpmOptionPrefix(command, tool, previous) and
+    option = getNpmArgument(command, previous) and
+    option.regexpMatch("-+[^-].*")
+  |
+    if npmOptionConsumesValue(tool, option, getNpmArgument(command, previous + 1))
+    then index = previous + 2
+    else index = previous + 1
+  )
+}
+
 /** Gets the npm-family tool used by a publish command that is not a dry run. */
 bindingset[command]
 private string getNpmPublishTool(string command) {
-  result =
-    command
-        .regexpCapture("(?i)^\\s*(npm|pnpm)" +
-            "(?:\\s+--(?:no-)?dry-run\\s+(?:true|false|'true'|'false'|\"true\"|\"false\")|\\s+--?\\S+)*"
-            + "\\s+publish\\b.*", 1)
-        .toLowerCase() and
+  exists(int index |
+    hasNpmOptionPrefix(command, result, index) and
+    (
+      getNpmArgument(command, index).toLowerCase() = "publish"
+      or
+      getNpmArgument(command, index).regexpMatch("-{2,}") and
+      getNpmArgument(command, index + 1).toLowerCase() = "publish"
+    )
+  ) and
   not enablesNpmDryRun(command)
 }
 

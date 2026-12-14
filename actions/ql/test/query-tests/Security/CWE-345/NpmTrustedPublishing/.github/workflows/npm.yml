@@ -12,14 +12,14 @@ jobs:
       - { run: npm publish --no-provenance } # $ Alert
       - { run: pnpm publish } # $ Alert
       - run: npm --registry https://registry.npmjs.org publish
-      - { run: npm --registry https://registry.npmjs.org publish --no-provenance } # $ MISSING: Alert
+      - { run: npm --registry https://registry.npmjs.org publish --no-provenance } # $ Alert
   job-read-only:
     runs-on: ubuntu-latest
     permissions:
       id-token: read
     steps:
       - { run: npm publish } # $ Alert
-      - { run: npm --registry https://registry.npmjs.org publish } # $ MISSING: Alert
+      - { run: npm --registry https://registry.npmjs.org publish } # $ Alert
   job-default:
     runs-on: ubuntu-latest
     steps:
