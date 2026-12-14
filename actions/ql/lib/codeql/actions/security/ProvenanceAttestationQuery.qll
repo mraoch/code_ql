@@ -5,6 +5,7 @@ private import codeql.actions.Helper as Helper
 private import codeql.actions.ast.internal.Ast as ActionsAst
 private import codeql.actions.ast.internal.Yaml as Yaml
 
+// Attestation steps
 /** Holds if `step` supplies a nonempty value for `input`. */
 private predicate hasAttestationInput(UsesStep step, string input) {
   step.getArgument(input).trim() != ""
@@ -45,6 +46,7 @@ private class AttestationStep extends UsesStep {
   }
 }
 
+// OIDC permissions
 /** Holds if `permissions` does not rule out `id-token: write`. */
 private predicate mayGrantIdTokenWrite(Permissions permissions) {
   not permissions.getPermission("id-token") = ["read", "none"] and
@@ -79,19 +81,34 @@ private TInvocationOidc getCalleeOidc(ExternalJob call, TInvocationOidc oidc) {
   else result = CalledWithoutOidc()
 }
 
-/** Holds if `command` explicitly disables npm provenance. */
-bindingset[command]
-private predicate disablesNpmProvenance(string command) {
-  command.regexpMatch("(?s).*(^|\\s)(--provenance=false|--no-provenance)(\\s|$).*")
+// Command-line words
+/** Holds if the words of `command` are parsed: a publisher command line or GoReleaser `args`. */
+private predicate isParsedCommandLine(string command) {
+  exists(Run step | command = step.getScript().getACommand() |
+    command.regexpMatch("(?i)^\\s*(?:npm|pnpm|gh\\s+release\\s+create)\\s.*")
+  )
+  or
+  exists(UsesStep step |
+    step.getCallee().toLowerCase() = "goreleaser/goreleaser-action" and
+    command = step.getArgument("args")
+  )
 }
 
-/** Holds if `command` enables npm provenance without an explicit disabling flag. */
-bindingset[command]
-private predicate enablesNpmProvenance(string command) {
-  command.regexpMatch("(?s).*(^|\\s)--provenance(=true)?(\\s|$).*") and
-  not disablesNpmProvenance(command)
+/**
+ * Gets a raw command-line word, keeping quoted text and workflow expressions together.
+ *
+ * Each alternative consumes a run of characters, rather than one character per repetition, so
+ * long quoted words do not exhaust the regex engine's stack.
+ */
+private string getCommandArgument(string command, int index) {
+  isParsedCommandLine(command) and
+  result =
+    command
+        .regexpFind("(?:\\$\\{\\{[^}]*+(?:\\}(?!\\})[^}]*+)*+\\}\\}|'[^']*+'|" +
+            "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|\\\\.|[^\\s'\"\\\\$]++|\\$)+", index, _)
 }
 
+// Publishing actions
 /** Gets an argument passed to GoReleaser before the option terminator. */
 bindingset[args]
 private string getGoReleaserArgument(string args, int index) {
@@ -127,67 +144,52 @@ private predicate isGoReleaserPublishArgs(string args) {
 
 /** Gets a description of the artifact published by action `step`, if any. */
 private string getActionArtifactDescription(UsesStep step) {
-  step.getCallee().toLowerCase() = "docker/build-push-action" and
-  (
-    exists(string push |
-      push = step.getArgument("push").trim().toLowerCase() and
-      push != "" and
-      push != "false"
-    )
+  exists(string action | action = step.getCallee().toLowerCase() |
+    action = "docker/build-push-action" and
+    (
+      exists(string push | push = step.getArgument("push").trim().toLowerCase() |
+        not push = ["", "false"]
+      )
+      or
+      step.getArgument("outputs").regexpMatch("(?is).*\\bpush\\s*=\\s*true\\b.*")
+    ) and
+    result = "a container image"
     or
-    step.getArgument("outputs").regexpMatch("(?is).*\\bpush\\s*=\\s*true\\b.*")
-  ) and
-  result = "a container image"
-  or
-  step.getCallee().toLowerCase() = "softprops/action-gh-release" and
-  exists(step.getArgument("files")) and
-  result = "release assets"
-  or
-  step.getCallee().toLowerCase() = "ncipollo/release-action" and
-  exists(step.getArgument("artifacts")) and
-  result = "release assets"
-  or
-  step.getCallee().toLowerCase() = "goreleaser/goreleaser-action" and
-  isGoReleaserPublishArgs(step.getArgument("args")) and
-  result = "release artifacts"
+    action = "softprops/action-gh-release" and
+    exists(step.getArgument("files")) and
+    result = "release assets"
+    or
+    action = "ncipollo/release-action" and
+    exists(step.getArgument("artifacts")) and
+    result = "release assets"
+    or
+    action = "goreleaser/goreleaser-action" and
+    isGoReleaserPublishArgs(step.getArgument("args")) and
+    result = "release artifacts"
+  )
 }
 
-/** Holds if `command` pushes an existing image with Docker. */
+// Docker commands
+/** Holds if `command` pushes an image with `docker push` or `docker buildx build --push`. */
 bindingset[command]
-private predicate isDockerPushCommand(string command) {
+private predicate isContainerPushCommand(string command) {
   command.regexpMatch("(?i)^\\s*docker\\s+(image\\s+)?push\\b.*")
-}
-
-/** Holds if `command` builds and pushes an image with Docker Buildx. */
-bindingset[command]
-private predicate isBuildxPushCommand(string command) {
+  or
   command.regexpMatch("(?i)^\\s*docker\\s+buildx\\s+build\\b.*\\s--push(?:=true)?(?:\\s|$).*")
 }
 
-/** Holds if the words of `command` are parsed: a publisher command line or GoReleaser `args`. */
-private predicate isParsedCommandLine(string command) {
-  exists(Run step | command = step.getScript().getACommand() |
-    command.regexpMatch("(?i)^\\s*(?:npm|pnpm|gh\\s+release\\s+create)\\s.*")
-  )
-  or
-  exists(UsesStep step |
-    step.getCallee().toLowerCase() = "goreleaser/goreleaser-action" and
-    command = step.getArgument("args")
-  )
+// npm and pnpm commands
+/** Holds if `command` explicitly disables npm provenance. */
+bindingset[command]
+private predicate disablesNpmProvenance(string command) {
+  command.regexpMatch("(?s).*(^|\\s)(--provenance=false|--no-provenance)(\\s|$).*")
 }
 
-/**
- * Gets a raw command-line word, keeping quoted text and workflow expressions together.
- *
- * Each alternative consumes a run of characters, rather than one character per repetition, so
- * long quoted words do not exhaust the regex engine's stack.
- */
-private string getCommandArgument(string command, int index) {
-  isParsedCommandLine(command) and
-  result =
-    command
-        .regexpFind("(?:\\$\\{\\{[^}]*+(?:\\}(?!\\})[^}]*+)*+\\}\\}|'[^']*+'|" +
-            "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|\\\\.|[^\\s'\"\\\\$]++|\\$)+", index, _)
+/** Holds if `command` enables npm provenance without an explicit disabling flag. */
+bindingset[command]
+private predicate enablesNpmProvenance(string command) {
+  command.regexpMatch("(?s).*(^|\\s)--provenance(=true)?(\\s|$).*") and
+  not disablesNpmProvenance(command)
 }
 
 /** Holds if the last dry-run option before a comment or option terminator enables dry-run mode. */
@@ -203,20 +205,14 @@ private predicate enablesNpmDryRun(string command) {
       ) and
     option = getCommandArgument(command, index) and
     (
-      value = option.regexpCapture("--(?:no-)?dry-run=(.*)", 1)
+      value = Helper::trimQuotes(option.regexpCapture("--(?:no-)?dry-run=(.*)", 1))
       or
       option in ["--dry-run", "--no-dry-run"] and
-      (
-        if getCommandArgument(command, index + 1) in ["false", "'false'", "\"false\""]
-        then value = "false"
-        else value = "true"
-      )
+      if Helper::trimQuotes(getCommandArgument(command, index + 1)) = "false"
+      then value = "false"
+      else value = "true"
     ) and
-    (
-      option.matches("--dry-run%") and value in ["true", "'true'", "\"true\""]
-      or
-      option.matches("--no-dry-run%") and value in ["false", "'false'", "\"false\""]
-    )
+    if option.matches("--no-%") then value = "false" else value = "true"
   )
 }
 
@@ -238,13 +234,13 @@ private predicate npmOptionConsumesValue(string tool, string option, string valu
   not value.regexpMatch("[-#].*")
   or
   option in ["--dry-run", "--no-dry-run"] and
-  value in ["true", "false", "'true'", "'false'", "\"true\"", "\"false\""]
+  Helper::trimQuotes(value) in ["true", "false"]
 }
 
 /** Holds if all words between `tool` and the word at `index` are options or their values. */
 private predicate hasNpmOptionPrefix(string command, string tool, int index) {
   index = 1 and
-  exists(Run step | command = step.getScript().getACommand()) and
+  isParsedCommandLine(command) and
   tool = command.regexpCapture("(?i)^\\s*(npm|pnpm)\\s+.*", 1).toLowerCase()
   or
   exists(int previous, string option |
@@ -290,12 +286,7 @@ private predicate mayUseNpmTrustedPublishing(Run step, string command, TInvocati
   mayReceiveIdTokenWrite(step.getEnclosingJob(), oidc)
 }
 
-/** Holds if `command` uploads an asset to a GitHub release. */
-bindingset[command]
-private predicate isGhReleaseUploadCommand(string command) {
-  command.regexpMatch("(?i)^\\s*gh\\s+release\\s+upload\\b.*")
-}
-
+// GitHub CLI release commands
 /** Gets a shell word that can be passed as a release argument, rather than a comment or redirect. */
 bindingset[command]
 private string getGhReleaseCreateWord(string command, int index) {
@@ -335,7 +326,7 @@ private predicate isGhReleaseCreatePositional(string word, boolean options) {
 private predicate reachesGhReleaseCreateWord(string command, int index, boolean options) {
   index = 3 and
   options = true and
-  exists(Run step | command = step.getScript().getACommand()) and
+  isParsedCommandLine(command) and
   command.regexpMatch("(?i)^\\s*gh\\s+release\\s+create\\s+.*")
   or
   exists(int previous, boolean before, string word |
@@ -364,9 +355,12 @@ private string getGhReleaseCreatePositional(string command, int index) {
   )
 }
 
-/** Holds if `command` supplies a release tag and at least one asset. */
+/** Holds if `command` uploads assets to a GitHub release. */
 bindingset[command]
-private predicate isGhReleaseCreateWithAssetCommand(string command) {
+private predicate isGhReleaseAssetCommand(string command) {
+  command.regexpMatch("(?i)^\\s*gh\\s+release\\s+upload\\b.*")
+  or
+  // `gh release create` uploads any positional arguments after the tag.
   exists(int tag, int asset |
     tag < asset and
     exists(getGhReleaseCreatePositional(command, tag)) and
@@ -374,17 +368,18 @@ private predicate isGhReleaseCreateWithAssetCommand(string command) {
   )
 }
 
+// Publishing steps
 /** Gets a description of an artifact published by an inline command in `step` with `oidc`. */
 private string getARunArtifactDescription(Run step, TInvocationOidc oidc) {
   exists(string command | command = step.getScript().getACommand() |
-    (isDockerPushCommand(command) or isBuildxPushCommand(command)) and
+    isContainerPushCommand(command) and
     result = "a container image"
     or
     isNpmPublishCommand(command) and
     not mayUseNpmTrustedPublishing(step, command, oidc) and
     result = "an npm package"
     or
-    (isGhReleaseUploadCommand(command) or isGhReleaseCreateWithAssetCommand(command)) and
+    isGhReleaseAssetCommand(command) and
     result = "release assets"
   )
 }
@@ -412,15 +407,11 @@ class PublishStep extends Step {
   }
 }
 
+// Workflow traversal
 /** Gets a local reusable-workflow call to `callee`, if any. */
 private ExternalJob getALocalCall(Workflow callee) {
   result = callee.(ReusableWorkflow).getACaller() and
   result.getCalleeNode().getValue().startsWith("./")
-}
-
-/** Gets a workflow that calls `callee` using a local path, if any. */
-private Workflow getALocalCallerWorkflow(Workflow callee) {
-  result = getALocalCall(callee).getEnclosingWorkflow()
 }
 
 /** Holds if local composite action `action`, or one it calls, has an attestation step. */
@@ -471,7 +462,7 @@ private predicate workflowHasAttestation(Workflow workflow) {
   )
   or
   exists(Workflow callee |
-    getALocalCallerWorkflow(callee) = workflow and
+    getALocalCall(callee).getEnclosingWorkflow() = workflow and
     workflowHasAttestation(callee)
   )
   or
