@@ -4,4 +4,4 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - run: gh release upload v1.0.0 dist/app.tar.gz # $ Alert
+      - run: gh release upload v1.0.0 dist/app.tar.gz # $ MISSING: Alert

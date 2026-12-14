@@ -4,4 +4,4 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - run: npm publish # $ Alert
+      - run: npm publish # $ MISSING: Alert
