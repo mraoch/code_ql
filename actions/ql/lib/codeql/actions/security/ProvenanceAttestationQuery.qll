@@ -164,13 +164,30 @@ private predicate isBuildxPushCommand(string command) {
   command.regexpMatch("(?i)^\\s*docker\\s+buildx\\s+build\\b.*\\s--push(?:=true)?(?:\\s|$).*")
 }
 
-/** Gets a raw command-line word, keeping quoted text and workflow expressions together. */
-bindingset[command]
+/** Holds if the words of `command` are parsed: a publisher command line or GoReleaser `args`. */
+private predicate isParsedCommandLine(string command) {
+  exists(Run step | command = step.getScript().getACommand() |
+    command.regexpMatch("(?i)^\\s*(?:npm|pnpm|gh\\s+release\\s+create)\\s.*")
+  )
+  or
+  exists(UsesStep step |
+    step.getCallee().toLowerCase() = "goreleaser/goreleaser-action" and
+    command = step.getArgument("args")
+  )
+}
+
+/**
+ * Gets a raw command-line word, keeping quoted text and workflow expressions together.
+ *
+ * Each alternative consumes a run of characters, rather than one character per repetition, so
+ * long quoted words do not exhaust the regex engine's stack.
+ */
 private string getCommandArgument(string command, int index) {
+  isParsedCommandLine(command) and
   result =
     command
-        .regexpFind("(?:\\$\\{\\{(?:[^}]|}(?!}))*+\\}\\}|'[^']*'|" +
-            "\"(?:[^\"\\\\]|\\\\.)*\"|\\\\.|[^\\s'\"\\\\])+", index, _)
+        .regexpFind("(?:\\$\\{\\{[^}]*+(?:\\}(?!\\})[^}]*+)*+\\}\\}|'[^']*+'|" +
+            "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|\\\\.|[^\\s'\"\\\\$]++|\\$)+", index, _)
 }
 
 /** Holds if the last dry-run option before a comment or option terminator enables dry-run mode. */

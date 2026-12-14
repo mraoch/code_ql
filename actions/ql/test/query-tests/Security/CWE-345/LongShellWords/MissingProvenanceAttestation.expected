@@ -1,0 +1,2 @@
+| .github/workflows/long.yml:9:9:9:6755 | Run Step | This step publishes release assets, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
+| .github/workflows/long.yml:10:9:10:6728 | Run Step | This step publishes an npm package, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
