@@ -1,6 +1,7 @@
 /** Provides publisher recognition, local workflow traversal, and attestation detection. */
 
 import actions
+private import codeql.actions.Helper as Helper
 private import codeql.actions.ast.internal.Ast as ActionsAst
 private import codeql.actions.ast.internal.Yaml as Yaml
 
@@ -278,18 +279,82 @@ private predicate isGhReleaseUploadCommand(string command) {
   command.regexpMatch("(?i)^\\s*gh\\s+release\\s+upload\\b.*")
 }
 
-/**
- * Holds if `command` creates a release with a positional asset after its tag and
- * any supported options.
- */
+/** Gets a shell word that can be passed as a release argument, rather than a comment or redirect. */
+bindingset[command]
+private string getGhReleaseCreateWord(string command, int index) {
+  exists(string word |
+    word = getCommandArgument(command, index) and
+    not word.regexpMatch("#.*|[0-9]*[<>].*") and
+    result = Helper::trimQuotes(word)
+  )
+}
+
+/** Gets the number of words consumed by a supported `gh release create` option. */
+bindingset[option]
+private int getGhReleaseCreateOptionWidth(string option) {
+  exists(string longValue, string shortValue |
+    longValue = "--(?:repo|title|notes|notes-file|target|discussion-category|notes-start-tag)" and
+    shortValue = "-[dp]*[RnFt]"
+  |
+    option.regexpMatch([longValue, shortValue]) and result = 2
+    or
+    option
+        .regexpMatch([
+            longValue + "=.*", shortValue + ".+",
+            "--(?:draft|prerelease|latest|verify-tag|generate-notes|notes-from-tag|fail-on-no-commits)(?:=.*)?",
+            "-[dp]+(?:=.*)?"
+          ]) and
+    result = 1
+  )
+}
+
+/** Holds if `word` is positional given whether options are still being parsed. */
+bindingset[word, options]
+private predicate isGhReleaseCreatePositional(string word, boolean options) {
+  options = false or not word.startsWith("-") or word = "-"
+}
+
+/** Reaches `index` without counting option values as arguments. */
+private predicate reachesGhReleaseCreateWord(string command, int index, boolean options) {
+  index = 3 and
+  options = true and
+  exists(Run step | command = step.getScript().getACommand()) and
+  command.regexpMatch("(?i)^\\s*gh\\s+release\\s+create\\s+.*")
+  or
+  exists(int previous, boolean before, string word |
+    reachesGhReleaseCreateWord(command, previous, before) and
+    word = getGhReleaseCreateWord(command, previous)
+  |
+    isGhReleaseCreatePositional(word, before) and index = previous + 1 and options = before
+    or
+    before = true and word = "--" and index = previous + 1 and options = false
+    or
+    before = true and
+    options = true and
+    exists(int width | width = getGhReleaseCreateOptionWidth(word) |
+      (width = 1 or exists(getGhReleaseCreateWord(command, previous + 1))) and
+      index = previous + width
+    )
+  )
+}
+
+/** Gets a positional argument to `gh release create`, after consuming options and their values. */
+private string getGhReleaseCreatePositional(string command, int index) {
+  exists(boolean options |
+    reachesGhReleaseCreateWord(command, index, options) and
+    result = getGhReleaseCreateWord(command, index) and
+    isGhReleaseCreatePositional(result, options)
+  )
+}
+
+/** Holds if `command` supplies a release tag and at least one asset. */
 bindingset[command]
 private predicate isGhReleaseCreateWithAssetCommand(string command) {
-  command
-      .regexpMatch("(?i)^\\s*gh\\s+release\\s+create\\s+[^\\s]+" +
-          "(?:\\s+(?:--(?:repo|title|notes|notes-file|target|discussion-category|notes-start-tag)" +
-          "\\s+(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+)" +
-          "|--(?:draft|prerelease|latest|verify-tag|generate-notes|fail-on-no-commits)))*" +
-          "\\s+(?:\"[^\"']*[./*][^\"']*\"|'[^']*[./*][^']*'|[^\\s\"'-]*[./*][^\\s\"']*)(?:\\s|$).*")
+  exists(int tag, int asset |
+    tag < asset and
+    exists(getGhReleaseCreatePositional(command, tag)) and
+    getGhReleaseCreatePositional(command, asset) != ""
+  )
 }
 
 /** Gets a description of an artifact published by an inline command in `step` with `oidc`. */
