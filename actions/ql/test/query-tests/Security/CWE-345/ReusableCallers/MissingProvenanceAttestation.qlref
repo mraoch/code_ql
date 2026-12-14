@@ -1,1 +1,2 @@
-Security/CWE-345/MissingProvenanceAttestation.ql
+query: Security/CWE-345/MissingProvenanceAttestation.ql
+postprocess: codeql/actions/test/InlineExpectationsTestQuery.ql

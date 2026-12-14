@@ -6,76 +6,61 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - id: image
-        uses: docker/build-push-action@v6
-        with:
-          push: true
+      - { id: image, uses: docker/build-push-action@v6, with: { push: true } } # $ Alert
       - uses: docker/build-push-action@v6
         with:
           push: false
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: dist/app.tar.gz
-      - uses: ncipollo/release-action@v1
-        with:
-          artifacts: dist/app.tar.gz
-      - uses: goreleaser/goreleaser-action@v6
-        with:
-          args: release --clean
-      - run: docker push ghcr.io/example/app:latest
-      - run: docker image push ghcr.io/example/app:latest
-      - run: docker buildx build --push -t ghcr.io/example/app:latest .
-      - run: npm publish
+      - { uses: softprops/action-gh-release@v2, with: { files: dist/app.tar.gz } } # $ Alert
+      - { uses: ncipollo/release-action@v1, with: { artifacts: dist/app.tar.gz } } # $ Alert
+      - { uses: goreleaser/goreleaser-action@v6, with: { args: release --clean } } # $ Alert
+      - { run: "docker push ghcr.io/example/app:latest" } # $ Alert
+      - { run: "docker image push ghcr.io/example/app:latest" } # $ Alert
+      - { run: "docker buildx build --push -t ghcr.io/example/app:latest ." } # $ Alert
+      - { run: npm publish } # $ Alert
       - run: pnpm publish --provenance
       - run: npm publish --provenance
-      - run: gh release upload v1.0 dist/app.tar.gz
-      - run: gh release create v1.0 dist/app.tar.gz
-      - id: conditional-push
-        uses: docker/build-push-action@v6
-        with:
-          push: ${{ github.event_name != 'pull_request' }}
+      - { run: gh release upload v1.0 dist/app.tar.gz } # $ Alert
+      - { run: gh release create v1.0 dist/app.tar.gz } # $ Alert
+      - {
+          id: conditional-push,
+          uses: docker/build-push-action@v6,
+          with: { push: "${{ github.event_name != 'pull_request' }}" },
+        } # $ Alert
       - uses: docker/build-push-action@v6
         with:
           push: ""
       - uses: docker/build-push-action@v6
-      - run: docker buildx build --push=true .
+      - { run: docker buildx build --push=true . } # $ Alert
       - run: docker buildx build --push=false .
-      - run: npm publish --provenance=false
+      - { run: npm publish --provenance=false } # $ Alert
       - run: npm publish --provenance=true
-      - run: pnpm publish --provenance-file=not-a-flag
-      - run: |
-          npm publish --provenance
-          pnpm publish
+      - { run: pnpm publish --provenance-file=not-a-flag } # $ Alert
+      - { run: "npm publish --provenance\npnpm publish\n" } # $ Alert
       - run: |
           # docker push ghcr.io/example/commented:latest
           echo 'npm publish'
           ./publish.sh
-      - run: npm publish --provenance --no-provenance
-      - run: gh release create v1.1 app.tar.gz
-      - run: gh release create v1.2 --title Release app.tar.gz
-      - run: gh release create v1.3 --title "Release name" app.tar.gz
+      - { run: npm publish --provenance --no-provenance } # $ Alert
+      - { run: gh release create v1.1 app.tar.gz } # $ Alert
+      - { run: gh release create v1.2 --title Release app.tar.gz } # $ Alert
+      - { run: gh release create v1.3 --title "Release name" app.tar.gz } # $ Alert
       - run: gh release create v1.4 --title "Release name"
       - run: gh release create v1.5 --repo owner/repo
       - run: gh release create v1.6 --title Release --repo owner/repo
-      - uses: docker/build-push-action@v6
-        with:
-          push: true
-          provenance: false
-      - uses: docker/build-push-action@v6
-        with:
-          push: true
-          provenance: mode=max
+      - { uses: docker/build-push-action@v6, with: { push: true, provenance: false } } # $ Alert
+      - { uses: docker/build-push-action@v6, with: { push: true, provenance: mode=max } } # $ Alert
       - uses: goreleaser/goreleaser-action@v6
         with:
           args: build --snapshot --clean ${{ steps.goreleaser_id.outputs.id }}
       - uses: goreleaser/goreleaser-action@v6
         with:
           args: release --snapshot --clean
-      - uses: docker/build-push-action@v6
-        with:
-          outputs: type=image,name=ghcr.io/example/app,push-by-digest=true,push=true
+      - {
+          uses: docker/build-push-action@v6,
+          with: { outputs: "type=image,name=ghcr.io/example/app,push-by-digest=true,push=true" },
+        } # $ Alert
       - uses: docker/build-push-action@v6
         with:
           outputs: type=image,name=ghcr.io/example/app,push=false
-      - run: npm --ignore-scripts publish
+      - { run: npm --ignore-scripts publish } # $ Alert
       - run: npm --ignore-scripts publish --provenance

@@ -7,4 +7,4 @@ jobs:
         target: [linux, darwin]
     runs-on: ubuntu-latest
     steps:
-      - run: gh release upload v1.0.0 dist/app-${{ matrix.target }}.tar.gz
+      - run: gh release upload v1.0.0 dist/app-${{ matrix.target }}.tar.gz # $ Alert

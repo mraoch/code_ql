@@ -4,5 +4,5 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - run: npm publish
+      - { run: npm publish } # $ Alert
       - uses: ./.github/actions/publish-only
