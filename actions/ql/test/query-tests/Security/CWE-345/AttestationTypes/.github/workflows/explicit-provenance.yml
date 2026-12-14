@@ -1,0 +1,11 @@
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release upload v1 dist/app.tar.gz
+      - uses: actions/attest@v3
+        with:
+          subject-path: dist/app.tar.gz
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: dist/provenance.json

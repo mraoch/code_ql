@@ -1,0 +1,9 @@
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: gh release upload v1 dist/app.tar.gz } # $ MISSING: Alert
+      - uses: actions/attest@v3
+        with:
+          subject-path: dist/app.tar.gz
