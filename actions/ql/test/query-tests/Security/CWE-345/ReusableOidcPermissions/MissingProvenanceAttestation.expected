@@ -1,0 +1,1 @@
+| .github/workflows/trusted.yml:13:9:13:35 | Run Step | This step publishes an npm package, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
