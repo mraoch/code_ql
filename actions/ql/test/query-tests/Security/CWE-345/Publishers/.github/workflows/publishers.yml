@@ -79,10 +79,10 @@ jobs:
       - { run: pnpm --dir packages --filter @example/pkg publish } # $ Alert
       - run: npm --prefix publish
       - run: npm --prefix packages/pkg publish --dry-run
-      - { uses: goreleaser/goreleaser-action@v6, with: { args: release --clean --skip=publish } } # $ SPURIOUS: Alert
-      - { uses: goreleaser/goreleaser-action@v6, with: { args: "release --skip=validate,publish,announce --clean" } } # $ SPURIOUS: Alert
-      - { uses: goreleaser/goreleaser-action@v6, with: { args: 'release --skip "publish,sign"' } } # $ SPURIOUS: Alert
-      - { uses: goreleaser/goreleaser-action@v6, with: { version: v1.26.2, args: release --skip-publish } } # $ SPURIOUS: Alert
+      - { uses: goreleaser/goreleaser-action@v6, with: { args: release --clean --skip=publish } }
+      - { uses: goreleaser/goreleaser-action@v6, with: { args: "release --skip=validate,publish,announce --clean" } }
+      - { uses: goreleaser/goreleaser-action@v6, with: { args: 'release --skip "publish,sign"' } }
+      - { uses: goreleaser/goreleaser-action@v6, with: { version: v1.26.2, args: release --skip-publish } }
       - { uses: goreleaser/goreleaser-action@v6, with: { version: v1.26.2, args: release --skip-publish=true --skip-publish=false } } # $ Alert
       - { uses: goreleaser/goreleaser-action@v6, with: { args: "release --skip=validate,announce" } } # $ Alert
       - { uses: goreleaser/goreleaser-action@v6, with: { args: 'release --config="configs/check --skip=publish local.yml"' } } # $ Alert

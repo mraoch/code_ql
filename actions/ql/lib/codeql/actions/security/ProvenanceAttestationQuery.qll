@@ -91,11 +91,37 @@ private predicate enablesNpmProvenance(string command) {
   not disablesNpmProvenance(command)
 }
 
-/** Holds if `args` runs the GoReleaser `release` command without `--snapshot`. */
+/** Gets an argument passed to GoReleaser before the option terminator. */
+bindingset[args]
+private string getGoReleaserArgument(string args, int index) {
+  result = getCommandArgument(args, index).regexpReplaceAll("\"", "") and
+  not exists(int end | end < index and getCommandArgument(args, end) in ["--", "\"--\""])
+}
+
+/** Holds if `args` enables the modern or legacy GoReleaser publish skip. */
+bindingset[args]
+private predicate skipsGoReleaserPublish(string args) {
+  exists(int index, string option, string stages |
+    option = getGoReleaserArgument(args, index) and
+    (
+      stages = option.regexpCapture("--skip=(.*)", 1)
+      or
+      option = "--skip" and stages = getGoReleaserArgument(args, index + 1)
+    ) and
+    stages.regexpMatch("([a-z0-9-]+,)*publish(,[a-z0-9-]+)*")
+  )
+  or
+  getGoReleaserArgument(args,
+    max(int index | getGoReleaserArgument(args, index).regexpMatch("--skip-publish(=.*)?")))
+      .regexpMatch("--skip-publish(=([1tT]|true|True|TRUE))?")
+}
+
+/** Holds if `args` runs the GoReleaser `release` command without skipping publishing. */
 bindingset[args]
 private predicate isGoReleaserPublishArgs(string args) {
   args.regexpMatch("(?is)(.*\\s)?release(\\s.*)?") and
-  not args.regexpMatch("(?is)(.*\\s)?--snapshot(=true)?(\\s.*)?")
+  not args.regexpMatch("(?is)(.*\\s)?--snapshot(=true)?(\\s.*)?") and
+  not skipsGoReleaserPublish(args)
 }
 
 /** Gets a description of the artifact published by action `step`, if any. */
@@ -137,9 +163,9 @@ private predicate isBuildxPushCommand(string command) {
   command.regexpMatch("(?i)^\\s*docker\\s+buildx\\s+build\\b.*\\s--push(?:=true)?(?:\\s|$).*")
 }
 
-/** Gets a raw shell word from `command`, keeping quoted text and workflow expressions together. */
+/** Gets a raw command-line word, keeping quoted text and workflow expressions together. */
 bindingset[command]
-private string getNpmArgument(string command, int index) {
+private string getCommandArgument(string command, int index) {
   result =
     command
         .regexpFind("(?:\\$\\{\\{(?:[^}]|}(?!}))*+\\}\\}|'[^']*'|" +
@@ -152,18 +178,18 @@ private predicate enablesNpmDryRun(string command) {
   exists(int index, string option, string value |
     index =
       max(int i |
-        getNpmArgument(command, i).regexpMatch("--(?:no-)?dry-run(?:=.*)?") and
-        not exists(int end | end < i and getNpmArgument(command, end).regexpMatch("-{2,}|#.*"))
+        getCommandArgument(command, i).regexpMatch("--(?:no-)?dry-run(?:=.*)?") and
+        not exists(int end | end < i and getCommandArgument(command, end).regexpMatch("-{2,}|#.*"))
       |
         i
       ) and
-    option = getNpmArgument(command, index) and
+    option = getCommandArgument(command, index) and
     (
       value = option.regexpCapture("--(?:no-)?dry-run=(.*)", 1)
       or
       option in ["--dry-run", "--no-dry-run"] and
       (
-        if getNpmArgument(command, index + 1) in ["false", "'false'", "\"false\""]
+        if getCommandArgument(command, index + 1) in ["false", "'false'", "\"false\""]
         then value = "false"
         else value = "true"
       )
@@ -205,10 +231,10 @@ private predicate hasNpmOptionPrefix(string command, string tool, int index) {
   or
   exists(int previous, string option |
     hasNpmOptionPrefix(command, tool, previous) and
-    option = getNpmArgument(command, previous) and
+    option = getCommandArgument(command, previous) and
     option.regexpMatch("-+[^-].*")
   |
-    if npmOptionConsumesValue(tool, option, getNpmArgument(command, previous + 1))
+    if npmOptionConsumesValue(tool, option, getCommandArgument(command, previous + 1))
     then index = previous + 2
     else index = previous + 1
   )
@@ -220,10 +246,10 @@ private string getNpmPublishTool(string command) {
   exists(int index |
     hasNpmOptionPrefix(command, result, index) and
     (
-      getNpmArgument(command, index).toLowerCase() = "publish"
+      getCommandArgument(command, index).toLowerCase() = "publish"
       or
-      getNpmArgument(command, index).regexpMatch("-{2,}") and
-      getNpmArgument(command, index + 1).toLowerCase() = "publish"
+      getCommandArgument(command, index).regexpMatch("-{2,}") and
+      getCommandArgument(command, index + 1).toLowerCase() = "publish"
     )
   ) and
   not enablesNpmDryRun(command)
