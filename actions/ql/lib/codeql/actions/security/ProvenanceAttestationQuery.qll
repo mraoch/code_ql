@@ -135,10 +135,61 @@ private predicate isBuildxPushCommand(string command) {
   command.regexpMatch("(?i)^\\s*docker\\s+buildx\\s+build\\b.*\\s--push(?:=true)?(?:\\s|$).*")
 }
 
+/** Gets a raw shell word from `command`, keeping quoted text and workflow expressions together. */
+bindingset[command]
+private string getNpmArgument(string command, int index) {
+  result =
+    command
+        .regexpFind("(?:\\$\\{\\{(?:[^}]|}(?!}))*+\\}\\}|'[^']*'|" +
+            "\"(?:[^\"\\\\]|\\\\.)*\"|\\\\.|[^\\s'\"\\\\])+", index, _)
+}
+
+/** Holds if the last dry-run option before a comment or option terminator enables dry-run mode. */
+bindingset[command]
+private predicate enablesNpmDryRun(string command) {
+  exists(int index, string option, string value |
+    index =
+      max(int i |
+        getNpmArgument(command, i).regexpMatch("--(?:no-)?dry-run(?:=.*)?") and
+        not exists(int end | end < i and getNpmArgument(command, end).regexpMatch("-{2,}|#.*"))
+      |
+        i
+      ) and
+    option = getNpmArgument(command, index) and
+    (
+      value = option.regexpCapture("--(?:no-)?dry-run=(.*)", 1)
+      or
+      option in ["--dry-run", "--no-dry-run"] and
+      (
+        if getNpmArgument(command, index + 1) in ["false", "'false'", "\"false\""]
+        then value = "false"
+        else value = "true"
+      )
+    ) and
+    (
+      option.matches("--dry-run%") and value in ["true", "'true'", "\"true\""]
+      or
+      option.matches("--no-dry-run%") and value in ["false", "'false'", "\"false\""]
+    )
+  )
+}
+
+/** Gets the npm-family tool used by a publish command that is not a dry run. */
+bindingset[command]
+private string getNpmPublishTool(string command) {
+  result =
+    command
+        .regexpCapture("(?i)^\\s*(npm|pnpm)" +
+            "(?:\\s+--(?:no-)?dry-run\\s+(?:true|false|'true'|'false'|\"true\"|\"false\")|\\s+--?\\S+)*"
+            + "\\s+publish\\b.*", 1)
+        .toLowerCase() and
+  not enablesNpmDryRun(command)
+}
+
 /** Holds if `command` publishes an npm package without enabling npm provenance. */
 bindingset[command]
 private predicate isNpmPublishCommand(string command) {
-  command.regexpMatch("(?i)^\\s*(npm|pnpm)(\\s+--?[^\\s]+)*\\s+publish\\b.*") and
+  exists(getNpmPublishTool(command)) and
   not enablesNpmProvenance(command)
 }
 
@@ -147,7 +198,7 @@ private predicate isNpmPublishCommand(string command) {
  */
 bindingset[command]
 private predicate mayUseNpmTrustedPublishing(Run step, string command, TInvocationOidc oidc) {
-  command.regexpMatch("(?i)^\\s*npm(\\s+--?[^\\s]+)*\\s+publish\\b.*") and
+  getNpmPublishTool(command) = "npm" and
   not disablesNpmProvenance(command) and
   mayReceiveIdTokenWrite(step.getEnclosingJob(), oidc)
 }

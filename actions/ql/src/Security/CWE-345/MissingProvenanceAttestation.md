@@ -5,7 +5,7 @@ A recognized publishing step runs without a GitHub artifact attestation. Without
 The query recognizes these publishers:
 
 - Actions: `docker/build-push-action` (when `push` is not literal `false`, or `outputs` sets `push=true`), `softprops/action-gh-release`, `ncipollo/release-action` and `goreleaser/goreleaser-action` (when `args` runs `release` without `--snapshot`).
-- Inline `run:` commands: `docker push`, `docker buildx build --push`, `npm publish`/`pnpm publish` (including global options before `publish`), `gh release upload` and `gh release create` with assets.
+- Inline `run:` commands: `docker push`, `docker buildx build --push`, `npm publish`/`pnpm publish` (including global options before `publish`, but excluding commands with an enabled `--dry-run`), `gh release upload` and `gh release create` with assets.
 
 The query recognizes `actions/attest` and `actions/attest-build-provenance` when they generate build provenance or receive an explicit SLSA v1 provenance predicate. SBOM and other custom attestations don't count. `actions/attest` only generates provenance by default starting with v4. The query assumes refs without a recognizable major version (including commit SHAs) use the current action inputs and does not resolve expressions that select a mode or predicate type.
 
