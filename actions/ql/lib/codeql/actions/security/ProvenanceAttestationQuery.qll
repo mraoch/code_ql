@@ -158,9 +158,9 @@ private string getARunArtifactDescription(Run step) {
 
 /** Gets a description of an artifact published by `step`. */
 private string getAStepArtifactDescription(Step step) {
-  result = getActionArtifactDescription(step.(UsesStep))
+  result = getActionArtifactDescription(step)
   or
-  result = getARunArtifactDescription(step.(Run))
+  result = getARunArtifactDescription(step)
 }
 
 /** A recognized publishing step. A script may match more than one publisher type. */
@@ -239,7 +239,7 @@ private predicate workflowHasAttestation(Workflow workflow) {
  */
 private predicate workflowHasUnknownReusableCall(Workflow workflow) {
   exists(ExternalJob call | call.getEnclosingWorkflow() = workflow |
-    not exists(Workflow callee | getALocalCall(callee) = call) and
+    not getALocalCall(_) = call and
     // Attestations require `id-token: write`.
     mayReceiveIdTokenWrite(call)
   )
