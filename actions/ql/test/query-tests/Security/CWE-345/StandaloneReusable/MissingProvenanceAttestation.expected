@@ -1,1 +1,1 @@
-| .github/workflows/standalone.yml:9:9:9:25 | Run Step | This step publishes an npm package, but no GitHub artifact attestation is created on a local workflow call path. This static check cannot establish runtime attestation success or final artifact identity. |
+| .github/workflows/standalone.yml:9:9:9:25 | Run Step | This step publishes an npm package, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

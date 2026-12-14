@@ -1,1 +1,1 @@
-| .github/workflows/matrix-unattested.yml:10:9:10:75 | Run Step | This step publishes release assets, but no GitHub artifact attestation is created on a local workflow call path. This static check cannot establish runtime attestation success or final artifact identity. |
+| .github/workflows/matrix-unattested.yml:10:9:10:75 | Run Step | This step publishes release assets, but no GitHub artifact attestation was found for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
