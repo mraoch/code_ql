@@ -17,8 +17,7 @@ import actions
 import codeql.actions.security.ProvenanceAttestationQuery
 
 from PublishStep publish
-where hasUnattestedCallerPath(publish.getEnclosingWorkflow())
 select publish,
-  "This step publishes " + publish.getAnArtifactDescription() +
+  "This step publishes " + publish.getAnUnattestedArtifactDescription() +
     ", but no GitHub artifact attestation was found for this workflow invocation. " +
     "An attestation lets consumers verify which repository and workflow built it."

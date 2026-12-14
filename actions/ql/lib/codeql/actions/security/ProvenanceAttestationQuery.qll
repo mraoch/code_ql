@@ -21,21 +21,32 @@ private predicate mayGrantIdTokenWrite(Permissions permissions) {
   exists(permissions.getPermission("id-token"))
 }
 
-/**
- * Holds if `job` may receive `id-token: write`. Without explicit permissions, a top-level
- * workflow's default token has no `id-token` access, but a reusable workflow inherits its
- * caller's.
- */
-private predicate mayReceiveIdTokenWrite(Job job) {
-  mayGrantIdTokenWrite(job.getPermissions())
-  or
-  not exists(job.getPermissions()) and
+/** The OIDC permission a workflow can inherit for this invocation. */
+private newtype TInvocationOidc =
+  Standalone() or
+  CalledWithOidc() or
+  CalledWithoutOidc()
+
+/** Holds if `job` may receive `id-token: write` in the invocation with `oidc`. */
+private predicate mayReceiveIdTokenWrite(Job job, TInvocationOidc oidc) {
+  oidc != CalledWithoutOidc() and
   (
-    mayGrantIdTokenWrite(job.getEnclosingWorkflow().getPermissions())
+    mayGrantIdTokenWrite(job.getPermissions())
     or
-    not exists(job.getEnclosingWorkflow().getPermissions()) and
-    job.getEnclosingWorkflow() instanceof ReusableWorkflow
+    not exists(job.getPermissions()) and
+    (
+      mayGrantIdTokenWrite(job.getEnclosingWorkflow().getPermissions())
+      or
+      not exists(job.getEnclosingWorkflow().getPermissions()) and oidc = CalledWithOidc()
+    )
   )
+}
+
+/** Gets the OIDC permission passed by `call` from a workflow invoked with `oidc`. */
+private TInvocationOidc getCalleeOidc(ExternalJob call, TInvocationOidc oidc) {
+  if mayReceiveIdTokenWrite(call, oidc)
+  then result = CalledWithOidc()
+  else result = CalledWithoutOidc()
 }
 
 /** Holds if `command` explicitly disables npm provenance. */
@@ -105,20 +116,13 @@ private predicate isNpmPublishCommand(string command) {
 }
 
 /**
- * Holds if `command` in `step` may use npm trusted publishing, which publishes provenance by
- * default when the job can request an OIDC token.
+ * Holds if `command` in `step` may use npm trusted publishing in the invocation with `oidc`.
  */
 bindingset[command]
-private predicate mayUseNpmTrustedPublishing(Run step, string command) {
+private predicate mayUseNpmTrustedPublishing(Run step, string command, TInvocationOidc oidc) {
   command.regexpMatch("(?i)^\\s*npm(\\s+--?[^\\s]+)*\\s+publish\\b.*") and
   not disablesNpmProvenance(command) and
-  mayReceiveIdTokenWrite(step.getEnclosingJob()) and
-  // An independently triggered run uses the default token, which has no `id-token` access.
-  (
-    exists(step.getEnclosingJob().getPermissions()) or
-    exists(step.getEnclosingWorkflow().getPermissions()) or
-    not hasStandaloneTrigger(step.getEnclosingWorkflow())
-  )
+  mayReceiveIdTokenWrite(step.getEnclosingJob(), oidc)
 }
 
 /** Holds if `command` uploads an asset to a GitHub release. */
@@ -141,14 +145,14 @@ private predicate isGhReleaseCreateWithAssetCommand(string command) {
           "\\s+(?:\"[^\"']*[./*][^\"']*\"|'[^']*[./*][^']*'|[^\\s\"'-]*[./*][^\\s\"']*)(?:\\s|$).*")
 }
 
-/** Gets a description of an artifact published by an inline command in `step`. */
-private string getARunArtifactDescription(Run step) {
+/** Gets a description of an artifact published by an inline command in `step` with `oidc`. */
+private string getARunArtifactDescription(Run step, TInvocationOidc oidc) {
   exists(string command | command = step.getScript().getACommand() |
     (isDockerPushCommand(command) or isBuildxPushCommand(command)) and
     result = "a container image"
     or
     isNpmPublishCommand(command) and
-    not mayUseNpmTrustedPublishing(step, command) and
+    not mayUseNpmTrustedPublishing(step, command, oidc) and
     result = "an npm package"
     or
     (isGhReleaseUploadCommand(command) or isGhReleaseCreateWithAssetCommand(command)) and
@@ -156,22 +160,27 @@ private string getARunArtifactDescription(Run step) {
   )
 }
 
-/** Gets a description of an artifact published by `step`. */
-private string getAStepArtifactDescription(Step step) {
+/** Gets a description of an artifact published by `step` in the invocation with `oidc`. */
+private string getAStepArtifactDescription(Step step, TInvocationOidc oidc) {
   result = getActionArtifactDescription(step)
   or
-  result = getARunArtifactDescription(step)
+  result = getARunArtifactDescription(step, oidc)
 }
 
 /** A recognized publishing step. A script may match more than one publisher type. */
 class PublishStep extends Step {
   PublishStep() {
     not exists(this.getEnclosingCompositeAction()) and
-    exists(getAStepArtifactDescription(this))
+    exists(getAStepArtifactDescription(this, _))
   }
 
-  /** Gets a description of an artifact published by this step. */
-  string getAnArtifactDescription() { result = getAStepArtifactDescription(this) }
+  /** Gets a description of an artifact published without known provenance on a caller path. */
+  string getAnUnattestedArtifactDescription() {
+    exists(TInvocationOidc oidc |
+      hasUnattestedCallerPath(this.getEnclosingWorkflow(), oidc) and
+      result = getAStepArtifactDescription(this, oidc)
+    )
+  }
 }
 
 /** Gets a local reusable-workflow call to `callee`, if any. */
@@ -235,18 +244,19 @@ private predicate workflowHasAttestation(Workflow workflow) {
 
 /**
  * Holds if `workflow` or a local callee has an unresolved or external reusable-workflow call
- * that may create an attestation.
+ * that may create an attestation in the invocation with `oidc`.
  */
-private predicate workflowHasUnknownReusableCall(Workflow workflow) {
+private predicate workflowHasUnknownReusableCall(Workflow workflow, TInvocationOidc oidc) {
   exists(ExternalJob call | call.getEnclosingWorkflow() = workflow |
     not getALocalCall(_) = call and
     // Attestations require `id-token: write`.
-    mayReceiveIdTokenWrite(call)
+    mayReceiveIdTokenWrite(call, oidc)
   )
   or
-  exists(Workflow callee |
-    getALocalCallerWorkflow(callee) = workflow and
-    workflowHasUnknownReusableCall(callee)
+  exists(Workflow callee, ExternalJob call |
+    call = getALocalCall(callee) and
+    call.getEnclosingWorkflow() = workflow and
+    workflowHasUnknownReusableCall(callee, getCalleeOidc(call, oidc))
   )
 }
 
@@ -261,15 +271,19 @@ private predicate hasStandaloneTrigger(Workflow workflow) {
 }
 
 /**
- * Holds if a caller path from `workflow` has no attestation in any workflow on that
- * invocation tree. Each caller is checked separately.
+ * Holds if a caller path to `workflow` yields `oidc` and has no attestation or
+ * OIDC-capable unknown call in its invocation tree.
  */
-predicate hasUnattestedCallerPath(Workflow workflow) {
-  not workflowHasUnknownReusableCall(workflow) and
+private predicate hasUnattestedCallerPath(Workflow workflow, TInvocationOidc oidc) {
+  not workflowHasUnknownReusableCall(workflow, oidc) and
   not workflowHasAttestation(workflow) and
   (
-    hasStandaloneTrigger(workflow)
+    oidc = Standalone() and hasStandaloneTrigger(workflow)
     or
-    hasUnattestedCallerPath(getALocalCallerWorkflow(workflow))
+    exists(ExternalJob call, TInvocationOidc callerOidc |
+      call = getALocalCall(workflow) and
+      hasUnattestedCallerPath(call.getEnclosingWorkflow(), callerOidc) and
+      oidc = getCalleeOidc(call, callerOidc)
+    )
   )
 }
