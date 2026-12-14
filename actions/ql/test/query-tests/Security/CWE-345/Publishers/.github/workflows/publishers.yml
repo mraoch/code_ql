@@ -64,3 +64,13 @@ jobs:
           outputs: type=image,name=ghcr.io/example/app,push=false
       - { run: npm --ignore-scripts publish } # $ Alert
       - run: npm --ignore-scripts publish --provenance
+      - { run: npm publish --dry-run } # $ SPURIOUS: Alert
+      - { run: pnpm --dry-run publish } # $ SPURIOUS: Alert
+      - { run: npm publish --dry-run=true } # $ SPURIOUS: Alert
+      - { run: pnpm publish --dry-run=false } # $ Alert
+      - { run: npm --dry-run false publish } # $ MISSING: Alert
+      - { run: npm --dry-run publish --no-dry-run } # $ Alert
+      - { run: pnpm --dry-run=false publish --dry-run } # $ SPURIOUS: Alert
+      - { run: npm publish --userconfig "config --dry-run" } # $ Alert
+      - { run: npm publish -- --dry-run } # $ Alert
+      - { run: "pnpm publish # --dry-run" } # $ Alert
