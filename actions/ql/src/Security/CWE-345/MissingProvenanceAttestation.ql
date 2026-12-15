@@ -1,7 +1,7 @@
 /**
- * @name Artifact published without a provenance attestation
- * @description A recognized publishing step may lack provenance when its local workflow
- *              call path has no recognized attestation action.
+ * @name Artifact published without a GitHub build provenance attestation
+ * @description No GitHub artifact attestation for build provenance was detected for a publishing step.
+ *              For npm packages, npm provenance also satisfies this check.
  * @kind problem
  * @problem.severity warning
  * @precision medium
@@ -15,8 +15,10 @@
 import actions
 import codeql.actions.security.ProvenanceAttestationQuery
 
-from PublishStep publish
+from PublishStep publish, string artifact, string alternative
+where
+  artifact = publish.getAnUnattestedArtifactDescription() and
+  if artifact = "an npm package" then alternative = " or npm provenance" else alternative = ""
 select publish,
-  "This step publishes " + publish.getAnUnattestedArtifactDescription() +
-    ", but no GitHub artifact attestation was found for this workflow invocation. " +
-    "An attestation lets consumers verify which repository and workflow built it."
+  "This step publishes " + artifact + ", but no GitHub artifact attestation for build provenance" +
+    alternative + " was detected for this workflow invocation."

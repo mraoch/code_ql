@@ -1,13 +1,15 @@
 ## Overview
 
-A recognized publishing step runs without a GitHub artifact attestation. Without one, consumers cannot verify which repository and workflow built the artifact.
+This query flags publishing steps when it doesn't detect a GitHub artifact attestation for build provenance in the workflows it analyzes. A GitHub build provenance attestation lets consumers verify which repository and workflow built the artifact. For npm packages, npm provenance also satisfies this check.
+
+An alert does not mean the artifact has no provenance from any source. For example, Docker Buildx can attach provenance to a container image in the registry, but that is not a GitHub artifact attestation, even when `provenance: mode=max` is set. The query also does not recognize attestations or signatures created by other tools, such as Cosign or the SLSA GitHub Generator.
 
 The query recognizes these publishers:
 
 - Actions: `docker/build-push-action` (when `push` is not literal `false`, or `outputs` sets `push=true`), `softprops/action-gh-release`, `ncipollo/release-action` and `goreleaser/goreleaser-action` (when `args` starts with `release` without `--snapshot`, `--prepare`, `--split`, a `--skip` list containing `publish`, or an enabled legacy `--skip-publish`).
 - Inline `run:` commands: `docker push`, `docker buildx build --push`, `npm publish`/`pnpm publish`, `gh release upload` and `gh release create` with assets. The query uses regexes, not a full command-line parser. In `gh release create`, it ignores the tag, redirection targets, and the word after an option that might take a value. It looks for a file-like argument such as a path containing `/`, a glob, or a common archive, package, checksum, or signature file. It can miss assets after a standalone flag, such as `gh release create v1 --draft dist/app.tgz`, and does not recognize quoted paths with spaces, assets after `--`, or standalone shell expansions. For npm and pnpm, `publish` must immediately follow the command name; an enabled `--dry-run` is not reported.
 
-Pushes to Docker registries on `localhost` or `127.0.0.1` are ignored, as are npm publishes to those registries or GitHub Packages. Docker Buildx provenance and Cosign signatures do not count as GitHub artifact attestations.
+Pushes to Docker registries on `localhost` or `127.0.0.1` are ignored, as are npm publishes to those registries or GitHub Packages.
 
 The query recognizes `actions/attest` and `actions/attest-build-provenance` when they generate build provenance or receive an explicit SLSA v1 provenance predicate. SBOM and other custom attestations don't count. `actions/attest` only generates provenance by default starting with v4. The query assumes refs without a recognizable major version (including commit SHAs) use the current action inputs and does not resolve expressions that select a mode or predicate type.
 
@@ -17,7 +19,7 @@ The query follows local reusable-workflow calls and tracks `id-token: write` sep
 
 ## Recommendation
 
-Attest the published artifact in the publishing workflow or its local reusable-workflow invocation. For containers, use the publishing step's digest output as `subject-digest`. For npm, use trusted publishing or `--provenance`. Grant `id-token: write` and `attestations: write` only to the job that attests.
+Use `actions/attest` or `actions/attest-build-provenance` to create a GitHub build provenance attestation for the published artifact in the publishing workflow or its local reusable-workflow invocation. For containers, use the publishing step's digest output as `subject-digest`. For npm packages, you can instead generate npm provenance through trusted publishing or `npm publish --provenance`. When using GitHub artifact attestations, grant `id-token: write` and `attestations: write` only to the job that attests.
 
 ## Example
 

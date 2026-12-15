@@ -1,4 +1,4 @@
 ---
 category: newQuery
 ---
-* Added a new query, `actions/missing-provenance-attestation`, to detect workflows that publish container images, npm packages or release assets without a GitHub artifact attestation or npm provenance.
+* Added a new query, `actions/missing-provenance-attestation`, to detect workflows that publish container images, npm packages, or release assets without a recognized GitHub artifact attestation for build provenance. For npm packages, npm provenance also satisfies the check.
