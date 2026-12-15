@@ -55,11 +55,11 @@ struct IntContainer: Container {
   }
 
   func getItem() -> Int {
-    return items[0]  // $ field=IntContainer.items
+    return items[0]  // $ field=IntContainer.items target=Array.subscript
   }
 
   func count() -> Int {
-    return items.count  // $ field=IntContainer.items
+    return items.count  // $ field=IntContainer.items accessor=Array.count
   }
 }
 

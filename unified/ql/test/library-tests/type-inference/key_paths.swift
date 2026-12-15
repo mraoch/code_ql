@@ -104,9 +104,9 @@ func testKeyPathAsArgument() {
   let e2 = Employee(name: "Bob", salary: 200)  // $ target=Employee.init
   let employees = [e1, e2]
   let names = extractField(employees, keyPath: \.name)  // $ target=extractField $ MISSING: target=extractField(_:keyPath:)
-  let name = names[0]  // $ MISSING: type=name:String
+  let name = names[0]  // $ target=Array.subscript $ MISSING: type=name:String
   let salaries = extractField(employees, keyPath: \.salary)  // $ target=extractField $ MISSING: target=extractField(_:keyPath:)
-  let salary = salaries[0]  // $ MISSING: type=salary:Int
+  let salary = salaries[0]  // $ target=Array.subscript $ MISSING: type=salary:Int
 }
 
 // --- Key-path expressions: with generics ---
@@ -154,9 +154,9 @@ func testKeyPathInMap() {
   let e2 = Employee(name: "Bob", salary: 200)  // $ target=Employee.init
   let employees = [e1, e2]
   let names = employees.map(\.name)  // $ target=Array.map
-  let name = names[0]  // $ MISSING: type=name:String
+  let name = names[0]  // $ target=Array.subscript $ MISSING: type=name:String
   let salaries = employees.map(\.salary)  // $ target=Array.map
-  let salary = salaries[0]  // $ MISSING: type=salary:Int
+  let salary = salaries[0]  // $ target=Array.subscript $ MISSING: type=salary:Int
 }
 
 // --- Key-path expressions: class hierarchy ---

@@ -43,7 +43,7 @@ struct Matrix {
   }
 
   func rowCount() -> Int {
-    return data.count  // $ field=Matrix.data
+    return data.count  // $ field=Matrix.data accessor=Array.count
   }
 }
 

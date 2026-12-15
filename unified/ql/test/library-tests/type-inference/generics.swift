@@ -157,7 +157,7 @@ class Derived<T1, T2>: Base<T2, T1> {
   }
 
   convenience init(_ v1: T1) {
-    fatalError()
+    fatalError()  // $ target=fatalError
   }
 }
 
@@ -167,7 +167,7 @@ class DerivedDerived<D>: Derived<[D], Bool> {
   }
 
   convenience init() {
-    fatalError()
+    fatalError()  // $ target=fatalError
   }
 }
 

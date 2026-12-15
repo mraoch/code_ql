@@ -68,6 +68,7 @@ import MakeTest<VariableAccessTest>
 
 private LocalName getVariableAt(string name, string filepath, int line) {
   VariableAccessTest::declAt(result, filepath, line) and
+  result.getLocation().getFile().fromSource() and
   result.getName() = name
 }
 

@@ -119,7 +119,7 @@ func testNamedOuterWithShorthandInner(xs: [Int], ys: [Int]) {
 }
 
 func makeClosureArgument<T>() -> T {
-    fatalError()
+    fatalError()  // $ target=fatalError
 }
 
 func testReturnContextShorthandParameter() {

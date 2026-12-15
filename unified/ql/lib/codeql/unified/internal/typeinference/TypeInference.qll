@@ -586,6 +586,14 @@ module Input3 implements InputSig3 {
       )
     }
 
+    private predicate matchesSubscriptLabels(Callable target) {
+      not this.getCallee().(MemberAccessExpr).getMemberName() = "subscript"
+      or
+      forall(string label | label = this.getAnArgument().getName() |
+        label = target.asCallable().getAParameter().getExternalName()
+      )
+    }
+
     Callable getTarget() {
       (
         // mutual recursion; call with explicit receiver: `obj.foo(42)`
@@ -597,6 +605,7 @@ module Input3 implements InputSig3 {
         // no mutual recursion; can be resolved directly with static name binding
         result = this.getTargetViaStaticNameBinding()
       ) and
+      this.matchesSubscriptLabels(result) and
       // handled as a field access
       not result.asCallable() instanceof AccessorDeclaration and
       // only invoked from a setter position; see `resolveSetterCallTarget`
@@ -614,6 +623,7 @@ module Input3 implements InputSig3 {
      */
     Callable getSetterTarget() {
       result = [lookupInstanceMember(this.getCallee()), this.getTargetViaStaticNameBinding()] and
+      this.matchesSubscriptLabels(result) and
       result.asCallable() instanceof SetterMethodDeclaration
     }
 

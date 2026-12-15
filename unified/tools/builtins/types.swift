@@ -246,6 +246,10 @@ class AnyKeyPath {
 }
 
 @frozen struct Array<Element> {
+    // Keep the Sequence extension method available on Array during type inference.
+    func map<T, E>(_ transform: (Element) throws(E) -> T) throws(E) -> [T] where E: Error {
+        fatalError()
+    }
     var capacity: Int { fatalError() }
     typealias Index = Int
     typealias Indices = Range<Int>
@@ -2141,7 +2145,6 @@ protocol Identifiable<ID> {
     init<E>(initializingWith initializer: (inout OutputSpan<Element>) throws(E) -> Void) throws(E)
     where E: Error { fatalError() }
     init(repeating value: Element) { fatalError() }
-    typealias Element = Element
     typealias Index = Int
     var count: Int { fatalError() }
     var isEmpty: Bool { fatalError() }

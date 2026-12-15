@@ -530,18 +530,21 @@ inferCertainType
 | key_paths.swift:94:19:94:24 | salary |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:98:27:98:31 | items |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:98:27:98:31 | items | Element | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:98:39:98:45 | keyPath | unknown type parameter 0 | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:98:39:98:45 | keyPath | unknown type parameter 1 | key_paths.swift:98:22:98:22 | V |
+| key_paths.swift:98:39:98:45 | keyPath |  | {EXTERNAL LOCATION} | KeyPath |
+| key_paths.swift:98:39:98:45 | keyPath | Root | key_paths.swift:98:19:98:19 | T |
+| key_paths.swift:98:39:98:45 | keyPath | Value | key_paths.swift:98:22:98:22 | V |
 | key_paths.swift:99:10:99:14 | items |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:99:10:99:14 | items | Element | key_paths.swift:98:19:98:19 | T |
 | key_paths.swift:99:20:99:43 | Argument |  | {EXTERNAL LOCATION} | Function |
 | key_paths.swift:99:20:99:43 | Argument | Args | {EXTERNAL LOCATION} | Tuple1 |
 | key_paths.swift:99:20:99:43 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
 | key_paths.swift:99:20:99:43 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
-| key_paths.swift:99:25:99:40 | Argument | unknown type parameter 0 | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:99:25:99:40 | Argument | unknown type parameter 1 | key_paths.swift:98:22:98:22 | V |
-| key_paths.swift:99:34:99:40 | keyPath | unknown type parameter 0 | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:99:34:99:40 | keyPath | unknown type parameter 1 | key_paths.swift:98:22:98:22 | V |
+| key_paths.swift:99:25:99:40 | Argument |  | {EXTERNAL LOCATION} | KeyPath |
+| key_paths.swift:99:25:99:40 | Argument | Root | key_paths.swift:98:19:98:19 | T |
+| key_paths.swift:99:25:99:40 | Argument | Value | key_paths.swift:98:22:98:22 | V |
+| key_paths.swift:99:34:99:40 | keyPath |  | {EXTERNAL LOCATION} | KeyPath |
+| key_paths.swift:99:34:99:40 | keyPath | Root | key_paths.swift:98:19:98:19 | T |
+| key_paths.swift:99:34:99:40 | keyPath | Value | key_paths.swift:98:22:98:22 | V |
 | key_paths.swift:105:7:105:15 | employees |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:105:19:105:26 | ArrayLiteral |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:106:28:106:36 | Argument |  | {EXTERNAL LOCATION} | Array |
@@ -1800,9 +1803,11 @@ inferType
 | classes.swift:42:17:42:20 | data |  | {EXTERNAL LOCATION} | Array |
 | classes.swift:42:17:42:20 | data | Element | {EXTERNAL LOCATION} | Array |
 | classes.swift:42:17:42:20 | data | Element.Element | {EXTERNAL LOCATION} | Int |
+| classes.swift:45:26:47:3 | Block |  | {EXTERNAL LOCATION} | Int |
 | classes.swift:46:12:46:15 | data |  | {EXTERNAL LOCATION} | Array |
 | classes.swift:46:12:46:15 | data | Element | {EXTERNAL LOCATION} | Array |
 | classes.swift:46:12:46:15 | data | Element.Element | {EXTERNAL LOCATION} | Int |
+| classes.swift:46:12:46:21 | ... .count |  | {EXTERNAL LOCATION} | Int |
 | classes.swift:51:7:51:7 | m |  | classes.swift:38:1:48:1 | Matrix |
 | classes.swift:51:11:51:16 | Matrix |  | classes.swift:38:1:48:1 | Matrix |
 | classes.swift:51:11:51:40 | Matrix(...) |  | classes.swift:38:1:48:1 | Matrix |
@@ -2337,6 +2342,8 @@ inferType
 | closures.swift:118:9:118:14 | result |  | {EXTERNAL LOCATION} | Array |
 | closures.swift:118:9:118:14 | result | Element | {EXTERNAL LOCATION} | Array |
 | closures.swift:118:9:118:14 | result | Element.Element | {EXTERNAL LOCATION} | Int |
+| closures.swift:121:36:123:1 | Block |  | {EXTERNAL LOCATION} | Never |
+| closures.swift:122:5:122:16 | fatalError(...) |  | {EXTERNAL LOCATION} | Never |
 | closures.swift:125:44:130:1 | Block |  | {EXTERNAL LOCATION} | String |
 | closures.swift:126:9:126:14 | result |  | {EXTERNAL LOCATION} | String |
 | closures.swift:126:26:128:5 | FunctionExpr |  | {EXTERNAL LOCATION} | Function |
@@ -2522,6 +2529,8 @@ inferType
 | constructors.swift:39:17:39:17 | y |  | constructors.swift:38:14:38:15 | T2 |
 | constructors.swift:41:18:41:18 | s |  | {EXTERNAL LOCATION} | String |
 | constructors.swift:43:22:43:22 | x |  | constructors.swift:38:10:38:11 | T1 |
+| constructors.swift:43:29:45:5 | Block |  | {EXTERNAL LOCATION} | Never |
+| constructors.swift:44:9:44:61 | fatalError(...) |  | {EXTERNAL LOCATION} | Never |
 | constructors.swift:44:20:44:60 | "Convenience initializer not implemented" |  | {EXTERNAL LOCATION} | String |
 | constructors.swift:44:20:44:60 | Argument |  | {EXTERNAL LOCATION} | String |
 | constructors.swift:50:5:50:7 | c71 |  | constructors.swift:48:1:48:31 | C7 |
@@ -2991,6 +3000,8 @@ inferType
 | generics.swift:156:20:156:21 | Argument |  | generics.swift:154:15:154:16 | T1 |
 | generics.swift:156:20:156:21 | v1 |  | generics.swift:154:15:154:16 | T1 |
 | generics.swift:159:22:159:23 | v1 |  | generics.swift:154:15:154:16 | T1 |
+| generics.swift:159:30:161:3 | Block |  | {EXTERNAL LOCATION} | Never |
+| generics.swift:160:5:160:16 | fatalError(...) |  | {EXTERNAL LOCATION} | Never |
 | generics.swift:165:10:165:10 | v |  | {EXTERNAL LOCATION} | Array |
 | generics.swift:165:10:165:10 | v | Element | generics.swift:164:22:164:22 | D |
 | generics.swift:165:18:167:3 | Block |  | generics.swift:154:1:162:1 | Derived |
@@ -3011,6 +3022,8 @@ inferType
 | generics.swift:166:16:166:16 | v | Element | generics.swift:164:22:164:22 | D |
 | generics.swift:166:19:166:22 | Argument |  | {EXTERNAL LOCATION} | Bool |
 | generics.swift:166:19:166:22 | true |  | {EXTERNAL LOCATION} | Bool |
+| generics.swift:169:22:171:3 | Block |  | {EXTERNAL LOCATION} | Never |
+| generics.swift:170:5:170:16 | fatalError(...) |  | {EXTERNAL LOCATION} | Never |
 | generics.swift:174:38:174:43 | value1 |  | generics.swift:174:10:174:11 | T1 |
 | generics.swift:174:52:174:57 | value2 |  | generics.swift:174:14:174:15 | T2 |
 | generics.swift:174:66:174:69 | base |  | generics.swift:174:18:174:33 | T3 |
@@ -3391,8 +3404,9 @@ inferType
 | key_paths.swift:94:19:94:24 | salary |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:98:27:98:31 | items |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:98:27:98:31 | items | Element | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:98:39:98:45 | keyPath | unknown type parameter 0 | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:98:39:98:45 | keyPath | unknown type parameter 1 | key_paths.swift:98:22:98:22 | V |
+| key_paths.swift:98:39:98:45 | keyPath |  | {EXTERNAL LOCATION} | KeyPath |
+| key_paths.swift:98:39:98:45 | keyPath | Root | key_paths.swift:98:19:98:19 | T |
+| key_paths.swift:98:39:98:45 | keyPath | Value | key_paths.swift:98:22:98:22 | V |
 | key_paths.swift:98:70:100:1 | Block |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:99:10:99:14 | items |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:99:10:99:14 | items | Element | key_paths.swift:98:19:98:19 | T |
@@ -3404,10 +3418,12 @@ inferType
 | key_paths.swift:99:20:99:43 | FunctionExpr | Args | {EXTERNAL LOCATION} | Tuple1 |
 | key_paths.swift:99:20:99:43 | FunctionExpr | Args.T0 | key_paths.swift:98:19:98:19 | T |
 | key_paths.swift:99:22:99:23 | $0 |  | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:99:25:99:40 | Argument | unknown type parameter 0 | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:99:25:99:40 | Argument | unknown type parameter 1 | key_paths.swift:98:22:98:22 | V |
-| key_paths.swift:99:34:99:40 | keyPath | unknown type parameter 0 | key_paths.swift:98:19:98:19 | T |
-| key_paths.swift:99:34:99:40 | keyPath | unknown type parameter 1 | key_paths.swift:98:22:98:22 | V |
+| key_paths.swift:99:25:99:40 | Argument |  | {EXTERNAL LOCATION} | KeyPath |
+| key_paths.swift:99:25:99:40 | Argument | Root | key_paths.swift:98:19:98:19 | T |
+| key_paths.swift:99:25:99:40 | Argument | Value | key_paths.swift:98:22:98:22 | V |
+| key_paths.swift:99:34:99:40 | keyPath |  | {EXTERNAL LOCATION} | KeyPath |
+| key_paths.swift:99:34:99:40 | keyPath | Root | key_paths.swift:98:19:98:19 | T |
+| key_paths.swift:99:34:99:40 | keyPath | Value | key_paths.swift:98:22:98:22 | V |
 | key_paths.swift:103:7:103:8 | e1 |  | key_paths.swift:88:1:96:1 | Employee |
 | key_paths.swift:103:12:103:19 | Employee |  | key_paths.swift:88:1:96:1 | Employee |
 | key_paths.swift:103:12:103:47 | Employee(...) |  | key_paths.swift:88:1:96:1 | Employee |
@@ -3434,7 +3450,9 @@ inferType
 | key_paths.swift:106:28:106:36 | Argument | Element | key_paths.swift:88:1:96:1 | Employee |
 | key_paths.swift:106:28:106:36 | employees |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:106:28:106:36 | employees | Element | key_paths.swift:88:1:96:1 | Employee |
+| key_paths.swift:107:7:107:10 | name |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:107:14:107:18 | names |  | {EXTERNAL LOCATION} | Array |
+| key_paths.swift:107:14:107:21 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:107:20:107:20 | 0 |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:107:20:107:20 | Argument |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:108:7:108:14 | salaries |  | {EXTERNAL LOCATION} | Array |
@@ -3443,7 +3461,9 @@ inferType
 | key_paths.swift:108:31:108:39 | Argument | Element | key_paths.swift:88:1:96:1 | Employee |
 | key_paths.swift:108:31:108:39 | employees |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:108:31:108:39 | employees | Element | key_paths.swift:88:1:96:1 | Employee |
+| key_paths.swift:109:7:109:12 | salary |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:109:16:109:23 | salaries |  | {EXTERNAL LOCATION} | Array |
+| key_paths.swift:109:16:109:26 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:109:25:109:25 | 0 |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:109:25:109:25 | Argument |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:115:7:115:10 | item |  | key_paths.swift:114:19:114:19 | T |
@@ -3522,14 +3542,18 @@ inferType
 | key_paths.swift:156:15:156:23 | employees |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:156:15:156:23 | employees | Element | key_paths.swift:88:1:96:1 | Employee |
 | key_paths.swift:156:15:156:35 | ... .map(...) |  | {EXTERNAL LOCATION} | Array |
+| key_paths.swift:157:7:157:10 | name |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:157:14:157:18 | names |  | {EXTERNAL LOCATION} | Array |
+| key_paths.swift:157:14:157:21 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:157:20:157:20 | 0 |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:157:20:157:20 | Argument |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:158:7:158:14 | salaries |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:158:18:158:26 | employees |  | {EXTERNAL LOCATION} | Array |
 | key_paths.swift:158:18:158:26 | employees | Element | key_paths.swift:88:1:96:1 | Employee |
 | key_paths.swift:158:18:158:40 | ... .map(...) |  | {EXTERNAL LOCATION} | Array |
+| key_paths.swift:159:7:159:12 | salary |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:159:16:159:23 | salaries |  | {EXTERNAL LOCATION} | Array |
+| key_paths.swift:159:16:159:26 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
 | key_paths.swift:159:25:159:25 | 0 |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:159:25:159:25 | Argument |  | {EXTERNAL LOCATION} | Int |
 | key_paths.swift:165:7:165:11 | color |  | {EXTERNAL LOCATION} | String |
@@ -3735,6 +3759,8 @@ inferType
 | nested_types.swift:21:24:21:44 | Argument |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:21:35:21:44 | innerValue |  | nested_types.swift:14:17:14:22 | TInner |
 | nested_types.swift:24:26:24:35 | innerValue |  | nested_types.swift:14:17:14:22 | TInner |
+| nested_types.swift:24:46:26:9 | Block |  | {EXTERNAL LOCATION} | Never |
+| nested_types.swift:25:13:25:65 | fatalError(...) |  | {EXTERNAL LOCATION} | Never |
 | nested_types.swift:25:24:25:64 | "Convenience initializer not implemented" |  | {EXTERNAL LOCATION} | String |
 | nested_types.swift:25:24:25:64 | Argument |  | {EXTERNAL LOCATION} | String |
 | nested_types.swift:28:35:30:9 | Block |  | nested_types.swift:14:17:14:22 | TInner |
@@ -4885,19 +4911,19 @@ inferType
 | overload_resolution.swift:102:11:102:28 | OverloadByReturn(...) |  | overload_resolution.swift:87:1:99:1 | OverloadByReturn |
 | overload_resolution.swift:103:7:103:8 | r1 |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:103:17:103:17 | o |  | overload_resolution.swift:87:1:99:1 | OverloadByReturn |
+| overload_resolution.swift:103:17:103:26 | ... .create(...) |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:103:17:103:26 | ... .create(...) |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:103:17:103:26 | ... .create(...) |  | {EXTERNAL LOCATION} | String |
-| overload_resolution.swift:103:17:103:26 | ... .create(...) |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:104:7:104:8 | r2 |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:104:20:104:20 | o |  | overload_resolution.swift:87:1:99:1 | OverloadByReturn |
+| overload_resolution.swift:104:20:104:29 | ... .create(...) |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:104:20:104:29 | ... .create(...) |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:104:20:104:29 | ... .create(...) |  | {EXTERNAL LOCATION} | String |
-| overload_resolution.swift:104:20:104:29 | ... .create(...) |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:105:7:105:8 | r3 |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:105:20:105:20 | o |  | overload_resolution.swift:87:1:99:1 | OverloadByReturn |
+| overload_resolution.swift:105:20:105:29 | ... .create(...) |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:105:20:105:29 | ... .create(...) |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:105:20:105:29 | ... .create(...) |  | {EXTERNAL LOCATION} | String |
-| overload_resolution.swift:105:20:105:29 | ... .create(...) |  | {EXTERNAL LOCATION} | Double |
 | overload_resolution.swift:111:18:111:18 | x |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:111:36:113:3 | Block |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:112:12:112:21 | "concrete" |  | {EXTERNAL LOCATION} | String |
@@ -5326,14 +5352,28 @@ inferType
 | overload_resolution.swift:412:30:412:32 | "a" |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:412:35:412:35 | 1 |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:414:14:414:18 | index |  | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:414:33:416:3 | Block |  | {EXTERNAL LOCATION} | ArraySlice |
+| overload_resolution.swift:414:33:416:3 | Block |  | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:414:33:416:3 | Block | Element | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:415:12:415:15 | data |  | {EXTERNAL LOCATION} | Array |
 | overload_resolution.swift:415:12:415:15 | data | Element | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:415:12:415:22 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| overload_resolution.swift:415:12:415:22 | ... .subscript(...) |  | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:415:12:415:22 | ... .subscript(...) | Element | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:415:17:415:21 | Argument |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:415:17:415:21 | index |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:418:14:418:16 | key |  | {EXTERNAL LOCATION} | String |
+| overload_resolution.swift:418:34:420:3 | Block |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:419:12:419:15 | dict |  | {EXTERNAL LOCATION} | Dictionary |
 | overload_resolution.swift:419:12:419:15 | dict | Key | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:419:12:419:15 | dict | Value | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:419:12:419:20 | ... .subscript(...) |  | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:419:12:419:20 | ... .subscript(...) |  | {EXTERNAL LOCATION} | Optional |
+| overload_resolution.swift:419:12:419:20 | ... .subscript(...) |  | {EXTERNAL LOCATION} | Tuple2 |
+| overload_resolution.swift:419:12:419:20 | ... .subscript(...) | T0 | {EXTERNAL LOCATION} | String |
+| overload_resolution.swift:419:12:419:20 | ... .subscript(...) | T1 | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:419:12:419:20 | ... .subscript(...) | Wrapped | {EXTERNAL LOCATION} | Int |
+| overload_resolution.swift:419:12:419:25 | ... ?? ... |  | {EXTERNAL LOCATION} | Int |
 | overload_resolution.swift:419:17:419:19 | Argument |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:419:17:419:19 | key |  | {EXTERNAL LOCATION} | String |
 | overload_resolution.swift:419:25:419:25 | 0 |  | {EXTERNAL LOCATION} | Int |
@@ -5455,12 +5495,20 @@ inferType
 | protocols.swift:54:5:54:22 | ... = ... | Element | {EXTERNAL LOCATION} | Int |
 | protocols.swift:54:18:54:22 | items |  | {EXTERNAL LOCATION} | Array |
 | protocols.swift:54:18:54:22 | items | Element | {EXTERNAL LOCATION} | Int |
+| protocols.swift:57:25:59:3 | Block |  | {EXTERNAL LOCATION} | ArraySlice |
+| protocols.swift:57:25:59:3 | Block |  | {EXTERNAL LOCATION} | Int |
+| protocols.swift:57:25:59:3 | Block | Element | {EXTERNAL LOCATION} | Int |
 | protocols.swift:58:12:58:16 | items |  | {EXTERNAL LOCATION} | Array |
 | protocols.swift:58:12:58:16 | items | Element | {EXTERNAL LOCATION} | Int |
+| protocols.swift:58:12:58:19 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| protocols.swift:58:12:58:19 | ... .subscript(...) |  | {EXTERNAL LOCATION} | Int |
+| protocols.swift:58:12:58:19 | ... .subscript(...) | Element | {EXTERNAL LOCATION} | Int |
 | protocols.swift:58:18:58:18 | 0 |  | {EXTERNAL LOCATION} | Int |
 | protocols.swift:58:18:58:18 | Argument |  | {EXTERNAL LOCATION} | Int |
+| protocols.swift:61:23:63:3 | Block |  | {EXTERNAL LOCATION} | Int |
 | protocols.swift:62:12:62:16 | items |  | {EXTERNAL LOCATION} | Array |
 | protocols.swift:62:12:62:16 | items | Element | {EXTERNAL LOCATION} | Int |
+| protocols.swift:62:12:62:22 | ... .count |  | {EXTERNAL LOCATION} | Int |
 | protocols.swift:67:7:67:8 | ic |  | protocols.swift:49:1:64:1 | IntContainer |
 | protocols.swift:67:12:67:23 | IntContainer |  | protocols.swift:49:1:64:1 | IntContainer |
 | protocols.swift:67:12:67:41 | IntContainer(...) |  | protocols.swift:49:1:64:1 | IntContainer |
@@ -5745,8 +5793,14 @@ inferType
 | type_constraints.swift:99:5:99:22 | ... = ... | Element | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:99:18:99:22 | items |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:99:18:99:22 | items | Element | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:102:23:104:3 | Block |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:102:23:104:3 | Block |  | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:102:23:104:3 | Block | Element | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:103:12:103:16 | items |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:103:12:103:16 | items | Element | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:103:12:103:19 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:103:12:103:19 | ... .subscript(...) |  | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:103:12:103:19 | ... .subscript(...) | Element | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:103:18:103:18 | 0 |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:103:18:103:18 | Argument |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:109:7:109:11 | items |  | {EXTERNAL LOCATION} | Array |
@@ -5762,8 +5816,14 @@ inferType
 | type_constraints.swift:112:5:112:22 | ... = ... | Element | {EXTERNAL LOCATION} | String |
 | type_constraints.swift:112:18:112:22 | items |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:112:18:112:22 | items | Element | {EXTERNAL LOCATION} | String |
+| type_constraints.swift:115:26:117:3 | Block |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:115:26:117:3 | Block |  | {EXTERNAL LOCATION} | String |
+| type_constraints.swift:115:26:117:3 | Block | Element | {EXTERNAL LOCATION} | String |
 | type_constraints.swift:116:12:116:16 | items |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:116:12:116:16 | items | Element | {EXTERNAL LOCATION} | String |
+| type_constraints.swift:116:12:116:19 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:116:12:116:19 | ... .subscript(...) |  | {EXTERNAL LOCATION} | String |
+| type_constraints.swift:116:12:116:19 | ... .subscript(...) | Element | {EXTERNAL LOCATION} | String |
 | type_constraints.swift:116:18:116:18 | 0 |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:116:18:116:18 | Argument |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:120:45:120:53 | container |  | type_constraints.swift:120:19:120:37 | C |
@@ -5863,14 +5923,28 @@ inferType
 | type_constraints.swift:204:5:204:24 | ... = ... | Element | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:204:19:204:24 | values |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:204:19:204:24 | values | Element | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:207:23:209:3 | Block |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:208:12:208:17 | values |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:208:12:208:17 | values | Element | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:208:12:208:23 | ... .count |  | {EXTERNAL LOCATION} | Int |
+| type_constraints.swift:213:21:215:3 | Block |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:213:21:215:3 | Block |  | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:213:21:215:3 | Block | Element | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:214:12:214:17 | values |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:214:12:214:17 | values | Element | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:214:12:214:20 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:214:12:214:20 | ... .subscript(...) |  | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:214:12:214:20 | ... .subscript(...) | Element | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:214:12:214:32 | ... + ... |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:214:12:214:32 | ... + ... |  | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:214:12:214:32 | ... + ... | Element | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:214:19:214:19 | 0 |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:214:19:214:19 | Argument |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:214:24:214:29 | values |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:214:24:214:29 | values | Element | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:214:24:214:32 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:214:24:214:32 | ... .subscript(...) |  | type_constraints.swift:200:20:200:20 | T |
+| type_constraints.swift:214:24:214:32 | ... .subscript(...) | Element | type_constraints.swift:200:20:200:20 | T |
 | type_constraints.swift:214:31:214:31 | 1 |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:214:31:214:31 | Argument |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:220:12:220:17 | values |  | {EXTERNAL LOCATION} | Array |
@@ -5906,12 +5980,24 @@ inferType
 | type_constraints.swift:230:29:230:29 | Argument |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:236:33:236:37 | items |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:236:33:236:37 | items | Element | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:236:50:238:3 | Block |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:236:50:238:3 | Block |  | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:236:50:238:3 | Block | Element | type_constraints.swift:236:18:236:28 | T |
 | type_constraints.swift:237:12:237:16 | items |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:237:12:237:16 | items | Element | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:237:12:237:19 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:237:12:237:19 | ... .subscript(...) |  | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:237:12:237:19 | ... .subscript(...) | Element | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:237:12:237:30 | ... + ... |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:237:12:237:30 | ... + ... |  | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:237:12:237:30 | ... + ... | Element | type_constraints.swift:236:18:236:28 | T |
 | type_constraints.swift:237:18:237:18 | 0 |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:237:18:237:18 | Argument |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:237:23:237:27 | items |  | {EXTERNAL LOCATION} | Array |
 | type_constraints.swift:237:23:237:27 | items | Element | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:237:23:237:30 | ... .subscript(...) |  | {EXTERNAL LOCATION} | ArraySlice |
+| type_constraints.swift:237:23:237:30 | ... .subscript(...) |  | type_constraints.swift:236:18:236:28 | T |
+| type_constraints.swift:237:23:237:30 | ... .subscript(...) | Element | type_constraints.swift:236:18:236:28 | T |
 | type_constraints.swift:237:29:237:29 | 1 |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:237:29:237:29 | Argument |  | {EXTERNAL LOCATION} | Int |
 | type_constraints.swift:240:44:240:44 | a |  | type_constraints.swift:240:14:240:25 | A |
@@ -5991,6 +6077,8 @@ inferType
 | variance.swift:7:18:7:18 | f | Args.T0.Tb | variance.swift:7:10:7:11 | T1 |
 | variance.swift:7:18:7:18 | f | Return | variance.swift:3:1:3:14 | A |
 | variance.swift:7:18:7:18 | f | Return.Ta | variance.swift:7:14:7:15 | T2 |
+| variance.swift:7:51:9:1 | Block |  | {EXTERNAL LOCATION} | Never |
+| variance.swift:8:3:8:14 | fatalError(...) |  | {EXTERNAL LOCATION} | Never |
 | variance.swift:11:5:11:7 | lam |  | {EXTERNAL LOCATION} | Function |
 | variance.swift:11:5:11:7 | lam | Args | {EXTERNAL LOCATION} | Tuple1 |
 | variance.swift:11:5:11:7 | lam | Args.T0 | variance.swift:3:1:3:14 | A |
