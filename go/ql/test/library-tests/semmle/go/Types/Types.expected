@@ -109,5 +109,11 @@
 | pkg2/tst.go:7:6:7:6 | G | G |
 | pkg2/tst.go:11:6:11:24 | MixedExportedAndNot | MixedExportedAndNot |
 | pkg2/tst.go:16:6:16:14 | NameClash | NameClash |
+| recursive.go:3:6:3:21 | MutualRecursive1 | MutualRecursive1 |
+| recursive.go:7:6:7:21 | MutualRecursive2 | MutualRecursive2 |
+| recursive.go:11:6:11:15 | Recursive1 | Recursive1 |
+| recursive.go:15:6:15:15 | Recursive2 | Recursive2 |
+| recursive.go:20:7:20:7 | R | R |
+| recursive.go:27:7:27:7 | R | R |
 | struct_tags.go:3:6:3:7 | S1 | S1 |
 | struct_tags.go:8:6:8:7 | S2 | S2 |

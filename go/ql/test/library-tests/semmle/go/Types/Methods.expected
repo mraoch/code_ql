@@ -38,6 +38,8 @@
 | MixedExportedAndNot | Exported | pkg2/tst.go:12:2:12:9 | Exported |
 | MixedExportedAndNot | notExported | pkg1/interfaces.go:37:2:37:12 | notExported |
 | MixedExportedAndNot | notExported | pkg2/tst.go:13:2:13:12 | notExported |
+| MutualRecursive1 | M | recursive.go:4:2:4:2 | M |
+| MutualRecursive2 | M | recursive.go:8:2:8:2 | M |
 | MyInterface | clone | generic.go:48:2:48:6 | clone |
 | MyInterface | dummy1 | generic.go:49:2:49:7 | dummy1 |
 | MyInterface | dummy2 | generic.go:50:2:50:7 | dummy2 |
@@ -56,6 +58,8 @@
 | MyInterface | dummy19 | generic.go:63:2:63:8 | dummy19 |
 | MyInterface | dummy20 | generic.go:64:2:64:8 | dummy20 |
 | NameClash | NCMethod | pkg2/tst.go:20:20:20:27 | NCMethod |
+| Recursive1 | M | recursive.go:12:2:12:2 | M |
+| Recursive2 | M | recursive.go:16:2:16:2 | M |
 | S | SMethod | pkg1/promotedStructs.go:8:12:8:18 | SMethod |
 | SEmbedS | SMethod | pkg1/promotedStructs.go:8:12:8:18 | SMethod |
 | T | half | pkg1/tst.go:35:16:35:19 | half |
