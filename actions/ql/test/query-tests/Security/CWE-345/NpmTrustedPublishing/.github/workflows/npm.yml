@@ -10,17 +10,39 @@ jobs:
       - run: npm publish
       - { run: npm publish --provenance=false } # $ Alert
       - { run: npm publish --no-provenance } # $ Alert
-      - { run: pnpm publish } # $ Alert
-      - run: npm --registry https://registry.npmjs.org publish
-      - { run: npm --registry https://registry.npmjs.org publish --no-provenance } # $ Alert
+      - { run: pnpm publish } # $ SPURIOUS: Alert
+      - { run: pnpm publish --no-provenance } # $ Alert
+      - run: npm publish --registry=https://registry.npmjs.org
+      - { run: npm publish --registry=https://registry.npmjs.org --no-provenance } # $ Alert
   job-read-only:
     runs-on: ubuntu-latest
     permissions:
       id-token: read
     steps:
       - { run: npm publish } # $ Alert
-      - { run: npm --registry https://registry.npmjs.org publish } # $ Alert
+      - { run: npm publish --registry=https://registry.npmjs.org } # $ Alert
   job-default:
     runs-on: ubuntu-latest
     steps:
-      - run: npm publish # $ Alert
+      - { run: npm publish } # $ Alert
+  job-env:
+    runs-on: ubuntu-latest
+    env:
+      NPM_CONFIG_PROVENANCE: true
+    steps:
+      - { run: npm publish } # $ SPURIOUS: Alert
+      - { run: pnpm publish --no-provenance } # $ Alert
+  job-config:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: npm publish, env: { npm_config_provenance: "true" } } # $ SPURIOUS: Alert
+      - { run: npm publish, env: { NPM_CONFIG_PROVENANCE: "false" } } # $ Alert
+      - { run: "npm config set provenance true\nnpm publish\n" } # $ SPURIOUS: Alert
+  job-registries:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: npm publish, env: { NPM_CONFIG_REGISTRY: "https://npm.pkg.github.com" } } # $ SPURIOUS: Alert
+      - { run: npm publish --registry=https://npm.pkg.github.com } # $ SPURIOUS: Alert
+      - { run: npm publish --registry http://localhost:4873 } # $ SPURIOUS: Alert
+      - { run: pnpm publish --registry=http://127.0.0.1:4873/ } # $ SPURIOUS: Alert
+      - { run: npm publish --registry https://registry.npmjs.org } # $ Alert

@@ -93,3 +93,32 @@ jobs:
       - { run: 'gh release create --repo=owner/repo --title="Release name" ${{ github.ref_name }} --latest=false "dist/app file#App" -p' } # $ Alert
       - { run: 'gh release create -dt "Release name" v2 -- -artifact' } # $ Alert
       - { run: "gh release create v2 # dist/app.tar.gz" }
+      - run: gh release create app/v1.2.0 --generate-notes
+      - run: gh release create "release/$VERSION" --notes "See docs/CHANGELOG.md"
+      - { run: gh release create app/v1.2.0 dist/app.tar.gz } # $ Alert
+      - { run: gh release create v2 --draft dist/app.tar.gz } # $ Alert
+      - { run: gh release create v2 --prerelease=true dist/app.tar.gz } # $ Alert
+      - { run: docker push localhost:5000/example/app:test } # $ SPURIOUS: Alert
+      - { run: docker buildx build --push -t 127.0.0.1:5000/example/app . } # $ SPURIOUS: Alert
+      - { uses: docker/build-push-action@v6, with: { push: true, tags: "localhost:5000/example/app:test" } } # $ SPURIOUS: Alert
+      - { uses: docker/build-push-action@v6, with: { push: true, tags: ghcr.io/example/app } } # $ Alert
+      - { run: docker buildx build --push --provenance=mode=max -t ghcr.io/example/app . } # $ Alert
+      - { uses: goreleaser/goreleaser-action@v6, with: { args: release --prepare --clean } } # $ SPURIOUS: Alert
+      - { uses: goreleaser/goreleaser-action@v6, with: { args: release --clean --split } } # $ SPURIOUS: Alert
+  release-shell-arguments:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release create v1.0 > logs/release.txt
+      - run: gh release create v1.0 2>logs/release.txt
+      - run: gh release create v1.0 2>> logs/release.txt
+      - run: gh release create v1.0>logs/release.txt
+      - run: gh release create v1.0 > "logs/release output.txt"
+      - run: gh release create v1.0 > logs/release.txt 2>&1
+      - run: gh release create v1.0 < logs/release.txt
+      - run: gh release create v1.0 --notes-file release\ notes/changelog.md
+      - run: gh release create v1.0 --notes-file=release\ notes/changelog.md
+      - { run: 'gh release create v1.0 dist/app.tar.gz > logs/release.txt' } # $ Alert
+      - { run: 'gh release create v1.0 dist/app.tar.gz>logs/release.txt' } # $ Alert
+      - { run: 'gh release create v1.0 > logs/release.txt dist/app.tar.gz' } # $ MISSING: Alert
+      - { run: 'gh release create v1.0 --notes-file release\ notes/changelog.md dist/app.tar.gz' } # $ Alert
+      - { run: 'gh release create v1.0 dist/my\ app.tar.gz' } # $ Alert
