@@ -3,7 +3,6 @@
  * @description A recognized publishing step may lack provenance when its local workflow
  *              call path has no recognized attestation action.
  * @kind problem
- * @security-severity 3.0
  * @problem.severity warning
  * @precision medium
  * @id actions/missing-provenance-attestation
