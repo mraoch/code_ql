@@ -6,7 +6,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - { run: npm publish } # $ SPURIOUS: Alert
-      - { run: pnpm publish } # $ SPURIOUS: Alert
+      - run: npm publish
+      - run: pnpm publish
       - { run: docker push ghcr.io/example/app } # $ Alert
       - { run: gh release upload v1 dist/app.tar.gz } # $ Alert

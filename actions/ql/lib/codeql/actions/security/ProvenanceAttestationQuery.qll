@@ -3,6 +3,7 @@
 import actions
 private import codeql.actions.ast.internal.Ast as ActionsAst
 private import codeql.actions.ast.internal.Yaml as Yaml
+private import codeql.actions.config.Config as Config
 
 // Attestation steps
 /** Holds if `step` supplies a nonempty value for `input`. */
@@ -250,16 +251,24 @@ private predicate publishesToNpmRegistryWithoutProvenance(Run step, string comma
   )
 }
 
+/** Holds if the source repository is known to be private or internal. */
+private predicate isNonPublicRepository() {
+  exists(string visibility | Config::repositoryDataModel(visibility, _) |
+    visibility.toLowerCase() = ["private", "internal"]
+  )
+}
+
 /**
  * Holds if `command` in `step` publishes an npm package to a registry that accepts npm provenance,
- * without enabling provenance.
+ * from a repository not known to be private or internal, without enabling provenance.
  */
 private predicate isNpmPublishCommand(Run step, string command) {
   command = step.getScript().getACommand() and
   isNpmPublishCommandLine(command) and
   not enablesNpmProvenance(command) and
   not (enablesNpmProvenanceInStep(step) and not disablesNpmProvenance(command)) and
-  not publishesToNpmRegistryWithoutProvenance(step, command)
+  not publishesToNpmRegistryWithoutProvenance(step, command) and
+  not isNonPublicRepository()
 }
 
 /**

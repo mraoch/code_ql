@@ -11,6 +11,8 @@ The query recognizes these publishers:
 
 Pushes to Docker registries on `localhost` or `127.0.0.1` are ignored, as are npm publishes to those registries or GitHub Packages.
 
+When the scan knows the source repository is private or internal, it skips npm and pnpm publishes because npm provenance requires a public source repository. If the repository's visibility is unknown, the query still checks those publishes.
+
 The query recognizes `actions/attest` and `actions/attest-build-provenance` when they generate build provenance or receive an explicit SLSA v1 provenance predicate. SBOM and other custom attestations don't count. `actions/attest` only generates provenance by default starting with v4. The query assumes refs without a recognizable major version (including commit SHAs) use the current action inputs and does not resolve expressions that select a mode or predicate type.
 
 The query also recognizes npm provenance enabled through `--provenance`, `NPM_CONFIG_PROVENANCE`, or `npm config set provenance true`, and possible npm or pnpm trusted publishing when the job can request an OIDC token.
@@ -21,7 +23,7 @@ The query follows local reusable-workflow calls and tracks `id-token: write` sep
 
 Use `actions/attest` or `actions/attest-build-provenance` to create a GitHub build provenance attestation for the published artifact in the publishing workflow or its local reusable-workflow invocation. For containers, use the publishing step's digest output as `subject-digest`. When using GitHub artifact attestations, grant `id-token: write` and `attestations: write` only to the job that attests.
 
-For npm packages, you can instead use `npm publish --provenance`. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/#automatic-provenance-generation) generates provenance automatically on supported CI providers only when both the source repository and the published package are public.
+For npm packages published from a public source repository, you can instead use `npm publish --provenance`. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/#automatic-provenance-generation) generates provenance automatically on supported CI providers only when both the source repository and the published package are public.
 
 ## Example
 
