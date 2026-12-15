@@ -61,3 +61,4 @@
 | pkg2/tst.go:11:6:11:24 | MixedExportedAndNot | Exported | func()  |
 | pkg2/tst.go:11:6:11:24 | MixedExportedAndNot | notExported | func()  |
 | pkg2/tst.go:16:6:16:14 | NameClash | NCMethod | func()  |
+| recursive.go:27:7:27:7 | R | N | func()  |

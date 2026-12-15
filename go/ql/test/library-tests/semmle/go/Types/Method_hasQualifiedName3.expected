@@ -68,3 +68,10 @@
 | pkg2/tst.go:20:20:20:27 | NCMethod | codeql-go-types | EmbedsNameClash | NCMethod |
 | pkg2/tst.go:20:20:20:27 | NCMethod | codeql-go-types/pkg1 | NameClash | NCMethod |
 | pkg2/tst.go:20:20:20:27 | NCMethod | codeql-go-types/pkg2 | NameClash | NCMethod |
+| recursive.go:4:2:4:2 | M | codeql-go-types | MutualRecursive1 | M |
+| recursive.go:8:2:8:2 | M | codeql-go-types | MutualRecursive2 | M |
+| recursive.go:12:2:12:2 | M | codeql-go-types | Recursive1 | M |
+| recursive.go:16:2:16:2 | M | codeql-go-types | Recursive2 | M |
+| recursive.go:21:3:21:3 | M |  | R | M |
+| recursive.go:28:3:28:3 | M |  | R | M |
+| recursive.go:29:3:29:3 | N |  | R | N |

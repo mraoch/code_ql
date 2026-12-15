@@ -32,6 +32,7 @@
 | generic.go:67:6:67:22 | HasBlankTypeParam | HasBlankTypeParam |
 | generic.go:68:6:68:23 | HasBlankTypeParams | HasBlankTypeParams |
 | generic.go:84:6:84:21 | GenericSignature | GenericSignature |
+| generic.go:87:6:87:6 | _ | _ |
 | interface.go:3:6:3:7 | i0 | i0 |
 | interface.go:5:6:5:7 | i1 | i1 |
 | interface.go:9:6:9:7 | i2 | i2 |
@@ -108,5 +109,11 @@
 | pkg2/tst.go:7:6:7:6 | G | G |
 | pkg2/tst.go:11:6:11:24 | MixedExportedAndNot | MixedExportedAndNot |
 | pkg2/tst.go:16:6:16:14 | NameClash | NameClash |
+| recursive.go:3:6:3:21 | MutualRecursive1 | MutualRecursive1 |
+| recursive.go:7:6:7:21 | MutualRecursive2 | MutualRecursive2 |
+| recursive.go:11:6:11:15 | Recursive1 | Recursive1 |
+| recursive.go:15:6:15:15 | Recursive2 | Recursive2 |
+| recursive.go:20:7:20:7 | R | R |
+| recursive.go:27:7:27:7 | R | R |
 | struct_tags.go:3:6:3:7 | S1 | S1 |
 | struct_tags.go:8:6:8:7 | S2 | S2 |

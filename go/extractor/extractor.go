@@ -254,6 +254,7 @@ func ExtractWithFlags(buildFlags []string, patterns []string, extractTests bool,
 		}
 		defer tw.Close()
 
+		populateTypeParamParentsFromPackage(pkg)
 		scope := extractPackageScope(tw, pkg)
 		extractObjectTypes(tw)
 		lbl := tw.Labeler.GlobalID(util.EscapeTrapSpecialChars(pkg.PkgPath) + ";pkg")
@@ -1697,8 +1698,8 @@ func extractType(tw *trap.Writer, tp types.Type) trap.Label {
 
 			// associate all methods of underlying interface with this type
 			if underlyingIsInterface {
-				for i := 0; i < underlyingInterface.NumMethods(); i++ {
-					methlbl := extractMethod(tw, underlyingInterface.Method(i).Origin())
+				for method := range underlyingInterface.Methods() {
+					methlbl := extractMethod(tw, method.Origin())
 					dbscheme.MethodHostsTable.Emit(tw, methlbl, lbl)
 				}
 			}
@@ -1734,6 +1735,113 @@ func extractType(tw *trap.Writer, tp types.Type) trap.Label {
 	return lbl
 }
 
+func recursiveInterfaceAnchor(root *types.Interface) *types.Named {
+	visited := make(map[types.Type]bool)
+	var anchor *types.Named
+
+	var visit func(types.Type) bool
+	var visitEmbedded func(types.Type) bool
+	var visitTuple func(*types.Tuple) bool
+
+	visit = func(tp types.Type) bool {
+		tp = types.Unalias(tp)
+		if tp == root {
+			return true
+		}
+		if visited[tp] {
+			return false
+		}
+		visited[tp] = true
+		switch tp := tp.(type) {
+		case *types.Named, *types.Basic, *types.TypeParam:
+			return false
+		case *types.Array:
+			return visit(tp.Elem())
+		case *types.Chan:
+			return visit(tp.Elem())
+		case *types.Pointer:
+			return visit(tp.Elem())
+		case *types.Slice:
+			return visit(tp.Elem())
+		case *types.Interface:
+			for method := range tp.Methods() {
+				if visit(method.Type()) {
+					return true
+				}
+			}
+			for etyp := range tp.EmbeddedTypes() {
+				if visitEmbedded(etyp) {
+					return true
+				}
+			}
+		case *types.Map:
+			return visit(tp.Key()) || visit(tp.Elem())
+		case *types.Signature:
+			return visitTuple(tp.Params()) || visitTuple(tp.Results())
+		case *types.Struct:
+			for field := range tp.Fields() {
+				if visit(field.Type()) {
+					return true
+				}
+			}
+		case *types.Tuple:
+			return visitTuple(tp)
+		case *types.Union:
+			for term := range tp.Terms() {
+				if visit(term.Type()) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	visitEmbedded = func(tp types.Type) bool {
+		tp = types.Unalias(tp)
+		if named, ok := tp.(*types.Named); ok {
+			if visit(named.Underlying()) {
+				anchor = named.Origin()
+				return true
+			}
+			return false
+		}
+		return visit(tp)
+	}
+
+	visitTuple = func(tuple *types.Tuple) bool {
+		if tuple == nil {
+			return false
+		}
+		for v := range tuple.Variables() {
+			if visit(v.Type()) {
+				return true
+			}
+		}
+		return false
+	}
+
+	for i := 0; i < root.NumEmbeddeds(); i++ {
+		if visitEmbedded(root.EmbeddedType(i)) {
+			return anchor
+		}
+	}
+	return nil
+}
+
+func recursiveInterfaceKey(tw *trap.Writer, root *types.Interface, anchor *types.Named) string {
+	qualifier := func(pkg *types.Package) string {
+		if pkg == nil {
+			return ""
+		}
+		return pkg.Path()
+	}
+	origin := anchor.Origin()
+	position := tw.Package.Fset.Position(origin.Obj().Pos())
+	return fmt.Sprintf("%s,%s,%d,%d,%s;cyclictype",
+		origin.Obj().Pkg().Path(), position.Filename, position.Line, position.Column,
+		util.EscapeTrapSpecialChars(types.TypeString(root, qualifier)))
+}
+
 // getTypeLabel looks up the label associated with `tp`, creating a new label if
 // it does not have one yet; the second result indicates whether the label
 // already existed
@@ -1747,136 +1855,153 @@ func extractType(tw *trap.Writer, tp types.Type) trap.Label {
 func getTypeLabel(tw *trap.Writer, tp types.Type) (trap.Label, bool) {
 	tp = types.Unalias(tp)
 	lbl, exists := tw.Labeler.TypeLabels[tp]
-	if !exists {
-		switch tp := tp.(type) {
-		case *types.Basic:
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%d;basictype", tp.Kind()))
-		case *types.Array:
-			len := tp.Len()
-			elem := extractType(tw, tp.Elem())
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%d,{%s};arraytype", len, elem))
-		case *types.Slice:
-			elem := extractType(tw, tp.Elem())
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s};slicetype", elem))
-		case *types.Struct:
-			var b strings.Builder
-			for i := 0; i < tp.NumFields(); i++ {
-				field := tp.Field(i)
-				fieldTypeLbl := extractType(tw, field.Type())
-				if i > 0 {
-					b.WriteString(",")
-				}
-				name := field.Name()
-				if field.Embedded() {
-					name = ""
-				}
-				fmt.Fprintf(&b, "%s,{%s},%s", name, fieldTypeLbl, util.EscapeTrapSpecialChars(tp.Tag(i)))
-			}
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;structtype", b.String()))
-		case *types.Pointer:
-			base := extractType(tw, tp.Elem())
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s};pointertype", base))
-		case *types.Interface:
-			var b strings.Builder
-			for i := 0; i < tp.NumMethods(); i++ {
-				meth := tp.Method(i).Origin()
-				methLbl := extractType(tw, meth.Type())
-				if i > 0 {
-					b.WriteString(",")
-				}
-				fmt.Fprintf(&b, "%s,{%s}", meth.Id(), methLbl)
-			}
-			b.WriteString(";")
-			for i := 0; i < tp.NumEmbeddeds(); i++ {
-				if i > 0 {
-					b.WriteString(",")
-				}
-				fmt.Fprintf(&b, "{%s}", extractType(tw, tp.EmbeddedType(i)))
-			}
-			// We note whether the interface is comparable so that we can
-			// distinguish the underlying type of `comparable` from an
-			// empty interface.
-			if tp.IsComparable() {
-				b.WriteString(";comparable")
-			}
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;interfacetype", b.String()))
-		case *types.Tuple:
-			var b strings.Builder
-			for i := 0; i < tp.Len(); i++ {
-				compLbl := extractType(tw, tp.At(i).Type())
-				if i > 0 {
-					b.WriteString(",")
-				}
-				fmt.Fprintf(&b, "{%s}", compLbl)
-			}
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;tupletype", b.String()))
-		case *types.Signature:
-			var b strings.Builder
-			params, results := tp.Params(), tp.Results()
-			if params != nil {
-				for i := 0; i < params.Len(); i++ {
-					paramLbl := extractType(tw, params.At(i).Type())
-					if i > 0 {
-						b.WriteString(",")
-					}
-					fmt.Fprintf(&b, "{%s}", paramLbl)
-				}
-			}
-			b.WriteString(";")
-			if results != nil {
-				for i := 0; i < results.Len(); i++ {
-					resultLbl := extractType(tw, results.At(i).Type())
-					if i > 0 {
-						b.WriteString(",")
-					}
-					fmt.Fprintf(&b, "{%s}", resultLbl)
-				}
-			}
-			if tp.Variadic() {
-				b.WriteString(";variadic")
-			}
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;signaturetype", b.String()))
-		case *types.Map:
-			key := extractType(tw, tp.Key())
-			value := extractType(tw, tp.Elem())
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s},{%s};maptype", key, value))
-		case *types.Chan:
-			dir := tp.Dir()
-			elem := extractType(tw, tp.Elem())
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%v,{%s};chantype", dir, elem))
-		case *types.Named:
-			origintp := tp.Origin()
-			entitylbl, exists := tw.Labeler.LookupObjectID(origintp.Obj(), lbl)
-			if entitylbl == trap.InvalidLabel {
-				panic(fmt.Sprintf("Cannot construct label for defined type %v (underlying object is %v).\n", origintp, origintp.Obj()))
-			}
-			if !exists {
-				extractObject(tw, origintp.Obj(), entitylbl)
-			}
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s};definedtype", entitylbl))
-		case *types.TypeParam:
-			parentlbl, isReceiverChild := getTypeParamParentLabel(tw, tp)
-			idx := tp.Index()
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%v},%d,%t,%s;typeparamtype", parentlbl, idx, isReceiverChild, tp.Obj().Name()))
-		case *types.Union:
-			var b strings.Builder
-			for i := 0; i < tp.Len(); i++ {
-				compLbl := extractType(tw, tp.Term(i).Type())
-				if i > 0 {
-					b.WriteString("|")
-				}
-				if tp.Term(i).Tilde() {
-					b.WriteString("~")
-				}
-				fmt.Fprintf(&b, "{%s}", compLbl)
-			}
-			lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;typesetliteraltype", b.String()))
-		default:
-			log.Fatalf("(getTypeLabel) unexpected type %T", tp)
-		}
-		tw.Labeler.TypeLabels[tp] = lbl
+
+	if exists {
+		return lbl, true
 	}
-	return lbl, exists
+
+	if iface, ok := tp.(*types.Interface); ok {
+		if anchor := recursiveInterfaceAnchor(iface); anchor != nil {
+			lbl = tw.Labeler.GlobalID(recursiveInterfaceKey(tw, iface, anchor))
+			tw.Labeler.TypeLabels[tp] = lbl
+			return lbl, false
+		}
+	}
+
+	switch tp := tp.(type) {
+	case *types.Basic:
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%d;basictype", tp.Kind()))
+	case *types.Array:
+		len := tp.Len()
+		elem := extractType(tw, tp.Elem())
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%d,{%s};arraytype", len, elem))
+	case *types.Slice:
+		elem := extractType(tw, tp.Elem())
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s};slicetype", elem))
+	case *types.Struct:
+		var b strings.Builder
+		for i := 0; i < tp.NumFields(); i++ {
+			field := tp.Field(i)
+			fieldTypeLbl := extractType(tw, field.Type())
+			if i > 0 {
+				b.WriteString(",")
+			}
+			name := field.Name()
+			if field.Embedded() {
+				name = ""
+			}
+			fmt.Fprintf(&b, "%s,{%s},%s", name, fieldTypeLbl, util.EscapeTrapSpecialChars(tp.Tag(i)))
+		}
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;structtype", b.String()))
+	case *types.Pointer:
+		base := extractType(tw, tp.Elem())
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s};pointertype", base))
+	case *types.Interface:
+		var b strings.Builder
+		for i := 0; i < tp.NumMethods(); i++ {
+			meth := tp.Method(i).Origin()
+			methLbl := extractType(tw, meth.Type())
+			if i > 0 {
+				b.WriteString(",")
+			}
+			fmt.Fprintf(&b, "%s,{%s}", meth.Id(), methLbl)
+		}
+		b.WriteString(";")
+		for i := 0; i < tp.NumEmbeddeds(); i++ {
+			if i > 0 {
+				b.WriteString(",")
+			}
+			fmt.Fprintf(&b, "{%s}", extractType(tw, tp.EmbeddedType(i)))
+		}
+		// We note whether the interface is comparable so that we can
+		// distinguish the underlying type of `comparable` from an
+		// empty interface.
+		if tp.IsComparable() {
+			b.WriteString(";comparable")
+		}
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;interfacetype", b.String()))
+	case *types.Tuple:
+		var b strings.Builder
+		for i := 0; i < tp.Len(); i++ {
+			compLbl := extractType(tw, tp.At(i).Type())
+			if i > 0 {
+				b.WriteString(",")
+			}
+			fmt.Fprintf(&b, "{%s}", compLbl)
+		}
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;tupletype", b.String()))
+	case *types.Signature:
+		var b strings.Builder
+		params, results := tp.Params(), tp.Results()
+		if params != nil {
+			for i := 0; i < params.Len(); i++ {
+				paramLbl := extractType(tw, params.At(i).Type())
+				if i > 0 {
+					b.WriteString(",")
+				}
+				fmt.Fprintf(&b, "{%s}", paramLbl)
+			}
+		}
+		b.WriteString(";")
+		if results != nil {
+			for i := 0; i < results.Len(); i++ {
+				resultLbl := extractType(tw, results.At(i).Type())
+				if i > 0 {
+					b.WriteString(",")
+				}
+				fmt.Fprintf(&b, "{%s}", resultLbl)
+			}
+		}
+		if tp.Variadic() {
+			b.WriteString(";variadic")
+		}
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;signaturetype", b.String()))
+	case *types.Map:
+		key := extractType(tw, tp.Key())
+		value := extractType(tw, tp.Elem())
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s},{%s};maptype", key, value))
+	case *types.Chan:
+		dir := tp.Dir()
+		elem := extractType(tw, tp.Elem())
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%v,{%s};chantype", dir, elem))
+	case *types.Named:
+		origintp := tp.Origin()
+		entitylbl, exists := tw.Labeler.LookupObjectID(origintp.Obj(), lbl)
+		if entitylbl == trap.InvalidLabel {
+			panic(fmt.Sprintf("Cannot construct label for defined type %v (underlying object is %v).\n", origintp, origintp.Obj()))
+		}
+		if !exists {
+			extractObject(tw, origintp.Obj(), entitylbl)
+		}
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%s};definedtype", entitylbl))
+	case *types.TypeParam:
+		// For methods have no parent scope ensure their receiver-based
+		// object label exists before constructing the type parameter key.
+		if parent, ok := getTypeParamParent(tp).parent.(*types.Func); ok &&
+			parent.Type().(*types.Signature).Recv() != nil {
+			extractMethod(tw, parent)
+		}
+		parentlbl, isReceiverChild := getTypeParamParentLabel(tw, tp)
+		idx := tp.Index()
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("{%v},%d,%t,%s;typeparamtype", parentlbl, idx, isReceiverChild, tp.Obj().Name()))
+	case *types.Union:
+		var b strings.Builder
+		for i := 0; i < tp.Len(); i++ {
+			compLbl := extractType(tw, tp.Term(i).Type())
+			if i > 0 {
+				b.WriteString("|")
+			}
+			if tp.Term(i).Tilde() {
+				b.WriteString("~")
+			}
+			fmt.Fprintf(&b, "{%s}", compLbl)
+		}
+		lbl = tw.Labeler.GlobalID(fmt.Sprintf("%s;typesetliteraltype", b.String()))
+	default:
+		log.Fatalf("(getTypeLabel) unexpected type %T", tp)
+	}
+	tw.Labeler.TypeLabels[tp] = lbl
+	return lbl, false
 }
 
 // extractKeyType extracts `key` as the key type of the map type `mp`
@@ -2047,6 +2172,22 @@ func populateTypeParamParentsFromFunction(funcObj *types.Func) {
 	populateTypeParamParents(signature.TypeParams(), funcObj, false)
 }
 
+func populateTypeParamParentsFromPackage(pkg *packages.Package) {
+	for _, obj := range pkg.TypesInfo.Defs {
+		switch obj := obj.(type) {
+		case *types.Func:
+			populateTypeParamParentsFromFunction(obj)
+		case *types.TypeName:
+			switch tp := obj.Type().(type) {
+			case *types.Named:
+				populateTypeParamParents(tp.TypeParams(), obj, false)
+			case *types.Alias:
+				populateTypeParamParents(tp.TypeParams(), obj, false)
+			}
+		}
+	}
+}
+
 // populateTypeParamParents sets `parent` as the parent of the elements of `typeparams`
 // and records whether elements are defined in a receiver.
 func populateTypeParamParents(typeparams *types.TypeParamList, parent types.Object, isFromReceiver bool) {
@@ -2071,7 +2212,7 @@ func getObjectBeingUsed(tw *trap.Writer, ident *ast.Ident) types.Object {
 	}
 }
 
-func getTypeParamParentLabel(tw *trap.Writer, tp *types.TypeParam) (trap.Label, bool) {
+func getTypeParamParent(tp *types.TypeParam) typeParamParentEntry {
 	typeParamParentMutex.RLock()
 	entry, exists := typeParamParent[tp]
 	typeParamParentMutex.RUnlock()
@@ -2079,10 +2220,19 @@ func getTypeParamParentLabel(tw *trap.Writer, tp *types.TypeParam) (trap.Label, 
 	if !exists {
 		log.Fatalf("Parent of type parameter does not exist: %s %s", tp.String(), tp.Constraint().String())
 	}
-	parentlbl, _ := tw.Labeler.ScopedObjectID(entry.parent, func() trap.Label {
-		log.Fatalf("getTypeLabel() called for parent of type parameter %s", tp.String())
-		return trap.InvalidLabel
-	})
+	return entry
+}
+
+func getTypeParamParentLabel(tw *trap.Writer, tp *types.TypeParam) (trap.Label, bool) {
+	entry := getTypeParamParent(tp)
+	parentlbl, exists := tw.Labeler.LookupObjectID(entry.parent, trap.InvalidLabel)
+	if parentlbl == trap.InvalidLabel {
+		log.Fatalf("Parent of type parameter %s has no label", tp.String())
+	}
+	if !exists {
+		extractObject(tw, entry.parent, parentlbl)
+	}
+
 	return parentlbl, entry.isFromReceiver
 }
 

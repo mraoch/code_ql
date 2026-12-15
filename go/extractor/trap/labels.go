@@ -28,7 +28,7 @@ type Labeler struct {
 
 	nextid       int
 	fileLabel    Label
-	nodeLabels   map[interface{}]Label  // labels associated with AST nodes
+	nodeLabels   map[any]Label          // labels associated with AST nodes
 	scopeLabels  map[*types.Scope]Label // labels associated with scopes
 	objectLabels map[types.Object]Label // labels associated with objects (that is, declared entities)
 	TypeLabels   map[types.Type]Label   // labels associated with types
@@ -40,7 +40,7 @@ func newLabeler(tw *Writer) *Labeler {
 		tw,
 		10000,
 		InvalidLabel,
-		make(map[interface{}]Label),
+		make(map[any]Label),
 		make(map[*types.Scope]Label),
 		make(map[types.Object]Label),
 		make(map[types.Type]Label),

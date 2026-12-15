@@ -25,8 +25,12 @@
 | Foo | 1 |
 | GenericInterface | 1 |
 | MixedExportedAndNot | 2 |
+| MutualRecursive1 | 1 |
+| MutualRecursive2 | 1 |
 | MyInterface | 17 |
 | NameClash | 1 |
+| Recursive1 | 1 |
+| Recursive2 | 1 |
 | S | 1 |
 | SEmbedS | 1 |
 | T | 1 |
