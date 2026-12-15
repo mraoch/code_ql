@@ -19,7 +19,9 @@ The query follows local reusable-workflow calls and tracks `id-token: write` sep
 
 ## Recommendation
 
-Use `actions/attest` or `actions/attest-build-provenance` to create a GitHub build provenance attestation for the published artifact in the publishing workflow or its local reusable-workflow invocation. For containers, use the publishing step's digest output as `subject-digest`. For npm packages, you can instead generate npm provenance through trusted publishing or `npm publish --provenance`. When using GitHub artifact attestations, grant `id-token: write` and `attestations: write` only to the job that attests.
+Use `actions/attest` or `actions/attest-build-provenance` to create a GitHub build provenance attestation for the published artifact in the publishing workflow or its local reusable-workflow invocation. For containers, use the publishing step's digest output as `subject-digest`. When using GitHub artifact attestations, grant `id-token: write` and `attestations: write` only to the job that attests.
+
+For npm packages, you can instead use `npm publish --provenance`. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/#automatic-provenance-generation) generates provenance automatically on supported CI providers only when both the source repository and the published package are public.
 
 ## Example
 
