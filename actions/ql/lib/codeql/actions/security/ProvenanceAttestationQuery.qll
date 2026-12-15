@@ -1,7 +1,6 @@
 /** Provides publisher recognition, local workflow traversal, and attestation detection. */
 
 import actions
-private import codeql.actions.Helper as Helper
 private import codeql.actions.ast.internal.Ast as ActionsAst
 private import codeql.actions.ast.internal.Yaml as Yaml
 
@@ -81,9 +80,26 @@ private TInvocationOidc getCalleeOidc(ExternalJob call, TInvocationOidc oidc) {
   else result = CalledWithoutOidc()
 }
 
-// Command-line words
-/** Holds if the words of `command` are parsed: a publisher command line or GoReleaser `args`. */
-private predicate isParsedCommandLine(string command) {
+// Environment and registries
+/** Gets the value of an `env:` variable named `name`, ignoring case, that is in scope for `step`. */
+bindingset[name]
+private string getAnInScopeEnvValue(Step step, string name) {
+  exists(Env env, string key |
+    env.getParentNode().getAChildNode*() = step and
+    result = env.getEnvVarValue(key).getValue().trim() and
+    key.toLowerCase() = name.toLowerCase()
+  )
+}
+
+/** Holds if `text` contains an image or URL on a registry on the runner, such as `localhost:5000/app`. */
+bindingset[text]
+private predicate mentionsLocalRegistry(string text) {
+  text.regexpMatch("(?is)(?:.*[\\s,=\"'/])?(?:localhost|127\\.0\\.0\\.1)[:/].*")
+}
+
+// Command lines
+/** Holds if `command` is an inline publisher command line or GoReleaser `args`. */
+private predicate isPublisherCommandLine(string command) {
   exists(Run step | command = step.getScript().getACommand() |
     command.regexpMatch("(?i)^\\s*(?:npm|pnpm|gh\\s+release\\s+create)\\s.*")
   )
@@ -95,50 +111,43 @@ private predicate isParsedCommandLine(string command) {
 }
 
 /**
- * Gets a raw command-line word, keeping quoted text and workflow expressions together.
+ * Gets `command` with quotes removed from quoted single words, other quoted text replaced by `""`,
+ * and any shell comment or arguments after a standalone `--` removed.
  *
- * Each alternative consumes a run of characters, rather than one character per repetition, so
+ * Each regex consumes runs of characters, rather than one character per repetition, so
  * long quoted words do not exhaust the regex engine's stack.
  */
-private string getCommandArgument(string command, int index) {
-  isParsedCommandLine(command) and
+private string getNormalizedCommandLine(string command) {
+  isPublisherCommandLine(command) and
   result =
     command
-        .regexpFind("(?:\\$\\{\\{[^}]*+(?:\\}(?!\\})[^}]*+)*+\\}\\}|'[^']*+'|" +
-            "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|\\\\.|[^\\s'\"\\\\$]++|\\$)+", index, _)
+        .regexpReplaceAll("\"([^\"\\\\\\s]*+)\"", "$1")
+        .regexpReplaceAll("'([^'\\s]*+)'", "$1")
+        .regexpReplaceAll("\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"|'[^']*+'", "\"\"")
+        .regexpReplaceAll("(?s)\\s(?:#|--(?:\\s|$)).*", "")
 }
 
 // Publishing actions
-/** Gets an argument passed to GoReleaser before the option terminator. */
-bindingset[args]
-private string getGoReleaserArgument(string args, int index) {
-  result = getCommandArgument(args, index).regexpReplaceAll("\"", "") and
-  not exists(int end | end < index and getCommandArgument(args, end) in ["--", "\"--\""])
-}
-
-/** Holds if `args` enables the modern or legacy GoReleaser publish skip. */
-bindingset[args]
+/** Holds if the GoReleaser arguments `args` skip publishing. */
 private predicate skipsGoReleaserPublish(string args) {
-  exists(int index, string option, string stages |
-    option = getGoReleaserArgument(args, index) and
-    (
-      stages = option.regexpCapture("--skip=(.*)", 1)
-      or
-      option = "--skip" and stages = getGoReleaserArgument(args, index + 1)
-    ) and
-    stages.regexpMatch("([a-z0-9-]+,)*publish(,[a-z0-9-]+)*")
+  exists(string text | text = getNormalizedCommandLine(args) |
+    text.regexpMatch("(?is).*\\s--skip(?:=|\\s++)(?:[a-z0-9-]+,)*publish(?:,\\S*+)?(?:\\s.*)?")
+    or
+    // The last legacy `--skip-publish` option wins.
+    text.regexpCapture("(?s).*\\s(--skip-publish(?:=\\S*+)?)(?:\\s.*)?", 1)
+        .regexpMatch("--skip-publish(?:=(?:[1tT]|true|True|TRUE))?")
   )
-  or
-  getGoReleaserArgument(args,
-    max(int index | getGoReleaserArgument(args, index).regexpMatch("--skip-publish(=.*)?")))
-      .regexpMatch("--skip-publish(=([1tT]|true|True|TRUE))?")
 }
 
-/** Holds if `args` runs the GoReleaser `release` command without skipping publishing. */
-bindingset[args]
+/**
+ * Holds if `args` runs the GoReleaser `release` command without skipping publishing. Snapshot,
+ * `--prepare` and `--split` builds don't publish.
+ */
 private predicate isGoReleaserPublishArgs(string args) {
-  args.regexpMatch("(?is)(.*\\s)?release(\\s.*)?") and
-  not args.regexpMatch("(?is)(.*\\s)?--snapshot(=true)?(\\s.*)?") and
+  exists(string text | text = getNormalizedCommandLine(args) |
+    text.regexpMatch("(?is)\\s*release(?:\\s.*)?") and
+    not text.regexpMatch("(?is).*\\s--(?:snapshot|prepare|split)(?:=true)?(?:\\s.*)?")
+  ) and
   not skipsGoReleaserPublish(args)
 }
 
@@ -153,6 +162,7 @@ private string getActionArtifactDescription(UsesStep step) {
       or
       step.getArgument("outputs").regexpMatch("(?is).*\\bpush\\s*=\\s*true\\b.*")
     ) and
+    not mentionsLocalRegistry(step.getArgument(["tags", "outputs"])) and
     result = "a container image"
     or
     action = "softprops/action-gh-release" and
@@ -170,188 +180,115 @@ private string getActionArtifactDescription(UsesStep step) {
 }
 
 // Docker commands
-/** Holds if `command` pushes an image with `docker push` or `docker buildx build --push`. */
-bindingset[command]
-private predicate isContainerPushCommand(string command) {
-  command.regexpMatch("(?i)^\\s*docker\\s+(image\\s+)?push\\b.*")
-  or
-  command.regexpMatch("(?i)^\\s*docker\\s+buildx\\s+build\\b.*\\s--push(?:=true)?(?:\\s|$).*")
+/**
+ * Holds if `command` in `step` pushes an image with `docker push` or `docker buildx build --push`.
+ * Pushes to a registry on the runner are ignored.
+ */
+private predicate isContainerPushCommand(Run step, string command) {
+  command = step.getScript().getACommand() and
+  (
+    command.regexpMatch("(?i)^\\s*docker\\s+(image\\s+)?push\\b.*")
+    or
+    command.regexpMatch("(?i)^\\s*docker\\s+buildx\\s+build\\b.*\\s--push(?:=true)?(?:\\s|$).*")
+  ) and
+  not mentionsLocalRegistry(command)
 }
 
 // npm and pnpm commands
 /** Holds if `command` explicitly disables npm provenance. */
-bindingset[command]
 private predicate disablesNpmProvenance(string command) {
-  command.regexpMatch("(?s).*(^|\\s)(--provenance=false|--no-provenance)(\\s|$).*")
+  getNormalizedCommandLine(command)
+      .regexpMatch("(?s).*\\s(?:--provenance=false|--no-provenance)(?:\\s.*)?")
 }
 
 /** Holds if `command` enables npm provenance without an explicit disabling flag. */
-bindingset[command]
 private predicate enablesNpmProvenance(string command) {
-  command.regexpMatch("(?s).*(^|\\s)--provenance(=true)?(\\s|$).*") and
+  getNormalizedCommandLine(command).regexpMatch("(?s).*\\s--provenance(?:=true)?(?:\\s.*)?") and
   not disablesNpmProvenance(command)
 }
 
-/** Holds if the last dry-run option before a comment or option terminator enables dry-run mode. */
-bindingset[command]
+/** Holds if the last dry-run option in `command` enables dry-run mode. */
 private predicate enablesNpmDryRun(string command) {
-  exists(int index, string option, string value |
-    index =
-      max(int i |
-        getCommandArgument(command, i).regexpMatch("--(?:no-)?dry-run(?:=.*)?") and
-        not exists(int end | end < i and getCommandArgument(command, end).regexpMatch("-{2,}|#.*"))
-      |
-        i
-      ) and
-    option = getCommandArgument(command, index) and
-    (
-      value = Helper::trimQuotes(option.regexpCapture("--(?:no-)?dry-run=(.*)", 1))
-      or
-      option in ["--dry-run", "--no-dry-run"] and
-      if Helper::trimQuotes(getCommandArgument(command, index + 1)) = "false"
-      then value = "false"
-      else value = "true"
-    ) and
-    if option.matches("--no-%") then value = "false" else value = "true"
-  )
+  getNormalizedCommandLine(command)
+      .regexpCapture("(?s).*\\s(--(?:no-)?dry-run(?:=\\S*+)?(?:\\s++(?:true|false)(?=\\s|$))?).*", 1)
+      .regexpMatch("--dry-run(?:=true|\\s++true)?")
 }
 
-/** Holds if `option` consumes a separate `value` before the npm-family subcommand. */
-bindingset[tool, value]
-private predicate npmOptionConsumesValue(string tool, string option, string value) {
-  (
-    option in ["--prefix", "-C", "--loglevel"]
-    or
-    tool = "npm" and
-    option in [
-        "--access", "--cache", "--globalconfig", "--location", "--otp", "--pack-destination",
-        "--provenance-file", "--registry", "-reg", "--tag", "--userconfig", "--workspace", "-w"
-      ]
-    or
-    tool = "pnpm" and
-    option in ["--dir", "--filter", "-F", "--filter-prod", "--reporter"]
-  ) and
-  not value.regexpMatch("[-#].*")
-  or
-  option in ["--dry-run", "--no-dry-run"] and
-  Helper::trimQuotes(value) in ["true", "false"]
-}
-
-/** Holds if all words between `tool` and the word at `index` are options or their values. */
-private predicate hasNpmOptionPrefix(string command, string tool, int index) {
-  index = 1 and
-  isParsedCommandLine(command) and
-  tool = command.regexpCapture("(?i)^\\s*(npm|pnpm)\\s+.*", 1).toLowerCase()
-  or
-  exists(int previous, string option |
-    hasNpmOptionPrefix(command, tool, previous) and
-    option = getCommandArgument(command, previous) and
-    option.regexpMatch("-+[^-].*")
-  |
-    if npmOptionConsumesValue(tool, option, getCommandArgument(command, previous + 1))
-    then index = previous + 2
-    else index = previous + 1
-  )
-}
-
-/** Gets the npm-family tool used by a publish command that is not a dry run. */
-bindingset[command]
-private string getNpmPublishTool(string command) {
-  exists(int index |
-    hasNpmOptionPrefix(command, result, index) and
-    (
-      getCommandArgument(command, index).toLowerCase() = "publish"
-      or
-      getCommandArgument(command, index).regexpMatch("-{2,}") and
-      getCommandArgument(command, index + 1).toLowerCase() = "publish"
-    )
-  ) and
+/** Holds if `command` runs `npm publish` or `pnpm publish` without enabling dry-run mode. */
+private predicate isNpmPublishCommandLine(string command) {
+  getNormalizedCommandLine(command).regexpMatch("(?is)\\s*p?npm\\s++publish(?:\\s.*)?") and
   not enablesNpmDryRun(command)
 }
 
-/** Holds if `command` publishes an npm package without enabling npm provenance. */
-bindingset[command]
-private predicate isNpmPublishCommand(string command) {
-  exists(getNpmPublishTool(command)) and
-  not enablesNpmProvenance(command)
+/** Holds if `step` enables npm provenance through `NPM_CONFIG_PROVENANCE` or `npm config set`. */
+private predicate enablesNpmProvenanceInStep(Run step) {
+  exists(string value |
+    value = getAnInScopeEnvValue(step, "NPM_CONFIG_PROVENANCE").toLowerCase() and
+    not value = ["", "false", "0"]
+  )
+  or
+  step.getScript()
+      .getRawScript()
+      .regexpMatch("(?is).*(?:\\bnpm_config_provenance=[\"']?(?:true|1)|\\bnpm\\s+config\\s+set\\s+provenance(?:=|\\s+)[\"']?true)\\b.*")
+}
+
+/** Holds if `registry` is on the runner or is GitHub Packages. Neither accepts npm provenance. */
+bindingset[registry]
+private predicate isNpmRegistryWithoutProvenance(string registry) {
+  registry
+      .regexpMatch("(?i)[\"']?(?:https?://)?(?:localhost|127\\.0\\.0\\.1|npm\\.pkg\\.github\\.com)(?:[:/].*)?")
+}
+
+/** Holds if `command` in `step` publishes to a registry that doesn't accept npm provenance. */
+private predicate publishesToNpmRegistryWithoutProvenance(Run step, string command) {
+  command = step.getScript().getACommand() and
+  (
+    isNpmRegistryWithoutProvenance(getNormalizedCommandLine(command)
+          .regexpCapture("(?is).*\\s--registry(?:=|\\s++)(\\S++).*", 1))
+    or
+    isNpmRegistryWithoutProvenance(getAnInScopeEnvValue(step, "NPM_CONFIG_REGISTRY"))
+  )
+}
+
+/**
+ * Holds if `command` in `step` publishes an npm package to a registry that accepts npm provenance,
+ * without enabling provenance.
+ */
+private predicate isNpmPublishCommand(Run step, string command) {
+  command = step.getScript().getACommand() and
+  isNpmPublishCommandLine(command) and
+  not enablesNpmProvenance(command) and
+  not (enablesNpmProvenanceInStep(step) and not disablesNpmProvenance(command)) and
+  not publishesToNpmRegistryWithoutProvenance(step, command)
 }
 
 /**
  * Holds if `command` in `step` may use npm trusted publishing in the invocation with `oidc`.
  */
-bindingset[command]
 private predicate mayUseNpmTrustedPublishing(Run step, string command, TInvocationOidc oidc) {
-  getNpmPublishTool(command) = "npm" and
+  isNpmPublishCommandLine(command) and
   not disablesNpmProvenance(command) and
   mayReceiveIdTokenWrite(step.getEnclosingJob(), oidc)
 }
 
 // GitHub CLI release commands
-/** Gets a shell word that can be passed as a release argument, rather than a comment or redirect. */
-bindingset[command]
-private string getGhReleaseCreateWord(string command, int index) {
-  exists(string word |
-    word = getCommandArgument(command, index) and
-    not word.regexpMatch("#.*|[0-9]*[<>].*") and
-    result = Helper::trimQuotes(word)
-  )
-}
-
-/** Gets the number of words consumed by a supported `gh release create` option. */
-bindingset[option]
-private int getGhReleaseCreateOptionWidth(string option) {
-  exists(string longValue, string shortValue |
-    longValue = "--(?:repo|title|notes|notes-file|target|discussion-category|notes-start-tag)" and
-    shortValue = "-[dp]*[RnFt]"
-  |
-    option.regexpMatch([longValue, shortValue]) and result = 2
-    or
-    option
-        .regexpMatch([
-            longValue + "=.*", shortValue + ".+",
-            "--(?:draft|prerelease|latest|verify-tag|generate-notes|notes-from-tag|fail-on-no-commits)(?:=.*)?",
-            "-[dp]+(?:=.*)?"
-          ]) and
-    result = 1
-  )
-}
-
-/** Holds if `word` is positional given whether options are still being parsed. */
-bindingset[word, options]
-private predicate isGhReleaseCreatePositional(string word, boolean options) {
-  options = false or not word.startsWith("-") or word = "-"
-}
-
-/** Reaches `index` without counting option values as arguments. */
-private predicate reachesGhReleaseCreateWord(string command, int index, boolean options) {
-  index = 3 and
-  options = true and
-  isParsedCommandLine(command) and
-  command.regexpMatch("(?i)^\\s*gh\\s+release\\s+create\\s+.*")
-  or
-  exists(int previous, boolean before, string word |
-    reachesGhReleaseCreateWord(command, previous, before) and
-    word = getGhReleaseCreateWord(command, previous)
-  |
-    isGhReleaseCreatePositional(word, before) and index = previous + 1 and options = before
-    or
-    before = true and word = "--" and index = previous + 1 and options = false
-    or
-    before = true and
-    options = true and
-    exists(int width | width = getGhReleaseCreateOptionWidth(word) |
-      (width = 1 or exists(getGhReleaseCreateWord(command, previous + 1))) and
-      index = previous + width
-    )
-  )
-}
-
-/** Gets a positional argument to `gh release create`, after consuming options and their values. */
-private string getGhReleaseCreatePositional(string command, int index) {
-  exists(boolean options |
-    reachesGhReleaseCreateWord(command, index, options) and
-    result = getGhReleaseCreateWord(command, index) and
-    isGhReleaseCreatePositional(result, options)
+/**
+ * Holds if `gh release create` is passed an asset that looks like a file, such as
+ * `dist/app.tar.gz`, a glob or an archive or checksum file. The tag and any word after an option
+ * are ignored, because the option may take that word as its value.
+ */
+private predicate hasGhReleaseCreateAsset(string command) {
+  exists(string assets |
+    assets =
+      getNormalizedCommandLine(command)
+          // Keep escaped whitespace within words and ignore redirection targets.
+          .regexpReplaceAll("\\\\[ \\t]", "")
+          .regexpReplaceAll("(?:\\s+(?:[0-9]+)?|(?<=\\S))(?:>>?|<<?)\\s*\\S++", " ")
+          .regexpReplaceAll("\\s-[^\\s=]*+(?:=\\S*+|\\s++(?!-)\\S++)?", " ")
+          .regexpCapture("(?is)\\s*gh\\s+release\\s+create\\s++\\S++(.*)", 1) and
+    assets
+        .regexpFind("\\S++", _, _)
+        .regexpMatch("(?i)[^-$].*(?:[/*].*|\\.(?:zip|t?gz|tar|xz|bz2|zst|7z|deb|rpm|apk|dmg|pkg|msi|exe|jar|whl|appimage|sha256|sig|pem)|SUMS)")
   )
 }
 
@@ -360,22 +297,17 @@ bindingset[command]
 private predicate isGhReleaseAssetCommand(string command) {
   command.regexpMatch("(?i)^\\s*gh\\s+release\\s+upload\\b.*")
   or
-  // `gh release create` uploads any positional arguments after the tag.
-  exists(int tag, int asset |
-    tag < asset and
-    exists(getGhReleaseCreatePositional(command, tag)) and
-    getGhReleaseCreatePositional(command, asset) != ""
-  )
+  hasGhReleaseCreateAsset(command)
 }
 
 // Publishing steps
 /** Gets a description of an artifact published by an inline command in `step` with `oidc`. */
 private string getARunArtifactDescription(Run step, TInvocationOidc oidc) {
   exists(string command | command = step.getScript().getACommand() |
-    isContainerPushCommand(command) and
+    isContainerPushCommand(step, command) and
     result = "a container image"
     or
-    isNpmPublishCommand(command) and
+    isNpmPublishCommand(step, command) and
     not mayUseNpmTrustedPublishing(step, command, oidc) and
     result = "an npm package"
     or
