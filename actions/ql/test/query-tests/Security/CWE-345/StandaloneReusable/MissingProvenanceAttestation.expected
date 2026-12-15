@@ -1,1 +1,1 @@
-| .github/workflows/standalone.yml:9:9:9:35 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/standalone.yml:9:9:9:35 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

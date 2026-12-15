@@ -1,3 +1,3 @@
-| .github/workflows/mixed.yml:8:9:8:28 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
-| .github/workflows/mixed.yml:9:9:9:48 | Run Step | This step publishes a container image, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. |
-| .github/workflows/trusted.yml:13:9:13:35 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/mixed.yml:8:9:8:28 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
+| .github/workflows/mixed.yml:9:9:9:48 | Run Step | This step publishes a container image, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
+| .github/workflows/trusted.yml:13:9:13:35 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

@@ -1,2 +1,2 @@
-| .github/workflows/default-permissions.yml:9:9:9:67 | Uses Step | This step publishes a container image, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. |
-| .github/workflows/unrelated-call.yml:9:9:9:67 | Uses Step | This step publishes a container image, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. |
+| .github/workflows/default-permissions.yml:9:9:9:67 | Uses Step | This step publishes a container image, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |
+| .github/workflows/unrelated-call.yml:9:9:9:67 | Uses Step | This step publishes a container image, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

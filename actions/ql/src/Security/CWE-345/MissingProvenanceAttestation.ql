@@ -23,4 +23,5 @@ where
   else provenance = "GitHub artifact attestation for build provenance"
 select publish,
   "This step publishes " + artifact + ", but no " + provenance +
-    " was detected for this workflow invocation."
+    " was detected for this workflow invocation. " +
+    "An attestation lets consumers verify which repository and workflow built it."
