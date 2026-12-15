@@ -1,10 +1,10 @@
-| .github/workflows/npm.yml:11:9:11:47 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:12:9:12:44 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:14:9:14:45 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:16:9:16:82 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:22:9:22:28 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:23:9:23:66 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:27:9:27:28 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:34:9:34:45 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:39:9:39:69 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
-| .github/workflows/npm.yml:48:9:48:66 | Run Step | This step publishes an npm package, but no GitHub artifact attestation for build provenance or npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:11:9:11:47 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:12:9:12:44 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:14:9:14:45 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:16:9:16:82 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:22:9:22:28 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:23:9:23:66 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:27:9:27:28 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:34:9:34:45 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:39:9:39:69 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |
+| .github/workflows/npm.yml:48:9:48:66 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. |

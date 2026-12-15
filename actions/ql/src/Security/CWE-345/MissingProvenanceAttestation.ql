@@ -15,10 +15,12 @@
 import actions
 import codeql.actions.security.ProvenanceAttestationQuery
 
-from PublishStep publish, string artifact, string alternative
+from PublishStep publish, string artifact, string provenance
 where
   artifact = publish.getAnUnattestedArtifactDescription() and
-  if artifact = "an npm package" then alternative = " or npm provenance" else alternative = ""
+  if artifact = "an npm package"
+  then provenance = "npm provenance"
+  else provenance = "GitHub artifact attestation for build provenance"
 select publish,
-  "This step publishes " + artifact + ", but no GitHub artifact attestation for build provenance" +
-    alternative + " was detected for this workflow invocation."
+  "This step publishes " + artifact + ", but no " + provenance +
+    " was detected for this workflow invocation."
