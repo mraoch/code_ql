@@ -1,0 +1,13 @@
+name: publish with local attestation callee
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+  attest:
+    uses: ./.github/workflows/attest.yml

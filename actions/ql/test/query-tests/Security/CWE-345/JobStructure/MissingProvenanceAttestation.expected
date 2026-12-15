@@ -1,0 +1,1 @@
+| .github/workflows/matrix-unattested.yml:10:9:10:85 | Run Step | This step publishes release assets, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

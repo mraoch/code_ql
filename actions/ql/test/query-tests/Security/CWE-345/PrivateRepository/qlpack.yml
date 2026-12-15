@@ -1,0 +1,10 @@
+name: codeql/actions-private-repository-tests
+groups: [codeql, test]
+dependencies:
+  codeql/actions-all: ${workspace}
+  codeql/actions-queries: ${workspace}
+extractor: actions
+tests: .
+warnOnImplicitThis: true
+dataExtensions:
+  - private-repository.model.yml

@@ -1,0 +1,1 @@
+| .github/workflows/publish.yml:7:9:7:28 | Run Step | This step publishes an npm package, but no npm provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

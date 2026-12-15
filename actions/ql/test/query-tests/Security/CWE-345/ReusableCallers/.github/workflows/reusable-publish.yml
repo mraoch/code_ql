@@ -1,0 +1,13 @@
+name: local reusable publisher
+
+on:
+  workflow_call:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          push: true # $ Alert

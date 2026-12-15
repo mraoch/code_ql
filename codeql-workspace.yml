@@ -18,6 +18,7 @@ provide:
   - "misc/suite-helpers/qlpack.yml"
   - ".github/codeql/extensions/**/codeql-pack.yml"
   - "actions/ql/extensions/**/qlpack.yml"
+  - "actions/ql/test/query-tests/Security/CWE-345/PrivateRepository/qlpack.yml"
 versionPolicies:
   default:
     requireChangeNotes: true

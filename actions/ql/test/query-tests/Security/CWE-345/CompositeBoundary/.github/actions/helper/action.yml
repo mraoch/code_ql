@@ -1,0 +1,11 @@
+name: Publishing and attesting composite
+description: Its attestation counts for callers; its publishing step is not reported
+runs:
+  using: composite
+  steps:
+    - uses: docker/build-push-action@v6
+      with:
+        push: true
+    - uses: actions/attest@v4
+      with:
+        subject-digest: sha256:unknown

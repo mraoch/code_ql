@@ -1,0 +1,1 @@
+| .github/workflows/reusable-publish.yml:10:9:13:31 | Uses Step: push | This step publishes a container image, but no GitHub artifact attestation for build provenance was detected for this workflow invocation. An attestation lets consumers verify which repository and workflow built it. |

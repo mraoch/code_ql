@@ -1,0 +1,8 @@
+name: Composite publishers are opaque
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: npm publish } # $ Alert
+      - uses: ./.github/actions/publish-only

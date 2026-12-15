@@ -1,0 +1,8 @@
+name: Publish-only composite
+description: Publishes internally without attesting; internals are not reported
+runs:
+  using: composite
+  steps:
+    - uses: docker/build-push-action@v6
+      with:
+        push: true

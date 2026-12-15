@@ -1,0 +1,15 @@
+name: Matrix with attestation
+on: workflow_dispatch
+jobs:
+  publish:
+    strategy:
+      matrix:
+        target: [linux, darwin]
+    runs-on: ubuntu-latest
+    steps:
+      - if: matrix.target == 'linux'
+        run: gh release upload v1.0.0 dist/app-${{ matrix.target }}.tar.gz
+      - if: matrix.target == 'linux'
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/*
