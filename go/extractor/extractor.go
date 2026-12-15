@@ -1735,6 +1735,113 @@ func extractType(tw *trap.Writer, tp types.Type) trap.Label {
 	return lbl
 }
 
+func recursiveInterfaceAnchor(root *types.Interface) *types.Named {
+	visited := make(map[types.Type]bool)
+	var anchor *types.Named
+
+	var visit func(types.Type) bool
+	var visitEmbedded func(types.Type) bool
+	var visitTuple func(*types.Tuple) bool
+
+	visit = func(tp types.Type) bool {
+		tp = types.Unalias(tp)
+		if tp == root {
+			return true
+		}
+		if visited[tp] {
+			return false
+		}
+		visited[tp] = true
+		switch tp := tp.(type) {
+		case *types.Named, *types.Basic, *types.TypeParam:
+			return false
+		case *types.Array:
+			return visit(tp.Elem())
+		case *types.Chan:
+			return visit(tp.Elem())
+		case *types.Pointer:
+			return visit(tp.Elem())
+		case *types.Slice:
+			return visit(tp.Elem())
+		case *types.Interface:
+			for method := range tp.Methods() {
+				if visit(method.Type()) {
+					return true
+				}
+			}
+			for etyp := range tp.EmbeddedTypes() {
+				if visitEmbedded(etyp) {
+					return true
+				}
+			}
+		case *types.Map:
+			return visit(tp.Key()) || visit(tp.Elem())
+		case *types.Signature:
+			return visitTuple(tp.Params()) || visitTuple(tp.Results())
+		case *types.Struct:
+			for field := range tp.Fields() {
+				if visit(field.Type()) {
+					return true
+				}
+			}
+		case *types.Tuple:
+			return visitTuple(tp)
+		case *types.Union:
+			for term := range tp.Terms() {
+				if visit(term.Type()) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	visitEmbedded = func(tp types.Type) bool {
+		tp = types.Unalias(tp)
+		if named, ok := tp.(*types.Named); ok {
+			if visit(named.Underlying()) {
+				anchor = named.Origin()
+				return true
+			}
+			return false
+		}
+		return visit(tp)
+	}
+
+	visitTuple = func(tuple *types.Tuple) bool {
+		if tuple == nil {
+			return false
+		}
+		for v := range tuple.Variables() {
+			if visit(v.Type()) {
+				return true
+			}
+		}
+		return false
+	}
+
+	for i := 0; i < root.NumEmbeddeds(); i++ {
+		if visitEmbedded(root.EmbeddedType(i)) {
+			return anchor
+		}
+	}
+	return nil
+}
+
+func recursiveInterfaceKey(tw *trap.Writer, root *types.Interface, anchor *types.Named) string {
+	qualifier := func(pkg *types.Package) string {
+		if pkg == nil {
+			return ""
+		}
+		return pkg.Path()
+	}
+	origin := anchor.Origin()
+	position := tw.Package.Fset.Position(origin.Obj().Pos())
+	return fmt.Sprintf("%s,%s,%d,%d,%s;cyclictype",
+		origin.Obj().Pkg().Path(), position.Filename, position.Line, position.Column,
+		util.EscapeTrapSpecialChars(types.TypeString(root, qualifier)))
+}
+
 // getTypeLabel looks up the label associated with `tp`, creating a new label if
 // it does not have one yet; the second result indicates whether the label
 // already existed
@@ -1751,6 +1858,14 @@ func getTypeLabel(tw *trap.Writer, tp types.Type) (trap.Label, bool) {
 
 	if exists {
 		return lbl, true
+	}
+
+	if iface, ok := tp.(*types.Interface); ok {
+		if anchor := recursiveInterfaceAnchor(iface); anchor != nil {
+			lbl = tw.Labeler.GlobalID(recursiveInterfaceKey(tw, iface, anchor))
+			tw.Labeler.TypeLabels[tp] = lbl
+			return lbl, false
+		}
 	}
 
 	switch tp := tp.(type) {
